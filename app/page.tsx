@@ -1,5 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import AccountManagement from "@/app/components/AccountManagement";
+import PermissionManagement from "@/app/components/PermissionManagement";
+import { Users, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Shield,
   Swords,
@@ -19,13 +23,13 @@ import {
   Settings2,
   ArrowLeft,
   Trash2,
+  GripVertical,
 } from "lucide-react";
 import {
   catalog,
   categories,
   categoryLabels,
   roles,
-  initial,
   imageUrl,
   weaponFamilies,
   getWeaponFamily,
@@ -65,35 +69,66 @@ function GearIcon({ item, small = false }: { item?: Item; small?: boolean }) {
     </div>
   );
 }
-const storageKey = "wp-zvz-room-v1";
 const MAX_PARTY_SIZE = 20;
 
-function createEmptySlot(): Slot {
-  return {
-    id: crypto.randomUUID(),
-    role: "dps",
-    player: "",
-    gear: {},
-  };
-}
+type DatabaseRoom = WarRoom & {
+  id: string;
+  registrationOpen: boolean;
+};
 
-function getNextPartyName(parties: WarRoom["parties"]) {
-  let number = 1;
+const emptyRoom: DatabaseRoom = {
+  id: "",
+  title: "",
+  date: "",
+  location: "",
+  registrationOpen: false,
+  parties: [
+    {
+      id: "",
+      name: "",
+      description: "",
+      slots: [],
+    },
+  ],
+};
 
-  while (
-    parties.some((p) => p.name === `PT ${String(number).padStart(2, "0")}`)
-  ) {
-    number++;
-  }
+type AuthUser = {
+  id: string;
+  email: string;
+  name: string;
+  role: "tech" | "master" | "staff";
+  mustChangePassword: boolean;
+  permissions: string[];
+};
 
-  return `PT ${String(number).padStart(2, "0")}`;
-}
 export default function Home() {
-  const [room, setRoom] = useState<WarRoom>(initial),
-    [partyId, setPartyId] = useState("p1"),
-    [slotId, setSlotId] = useState("4"),
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [draggingSlotId, setDraggingSlotId] = useState<string | null>(null);
+
+  const [dragTarget, setDragTarget] = useState<{
+    id: string;
+    after: boolean;
+  } | null>(null);
+
+  function can(permission: string) {
+    if (authLoading || !authUser || authUser.mustChangePassword) {
+      return false;
+    }
+
+    if (authUser.role === "tech") {
+      return true;
+    }
+
+    return authUser.permissions.includes(permission);
+  }
+  const [room, setRoom] = useState<DatabaseRoom>(emptyRoom),
+    [partyId, setPartyId] = useState(""),
+    [slotId, setSlotId] = useState(""),
     [view, setView] = useState<"cards" | "list">("cards"),
-    [screen, setScreen] = useState<"room" | "library">("room"),
+    [screen, setScreen] = useState<
+      "room" | "library" | "accounts" | "permissions"
+    >("room"),
     [ready, setReady] = useState(false);
   const [name, setName] = useState(""),
     [editor, setEditor] = useState<Category | null>(null),
@@ -104,6 +139,11 @@ export default function Home() {
   const [libraryCategory, setLibraryCategory] = useState<Category | "all">(
     "all",
   );
+
+  const [saving, setSaving] = useState(false);
+  const busyRef = useRef(false);
+  const requestIdRef = useRef(0);
+  const readingRef = useRef(false);
 
   const [gearMaterial, setGearMaterial] = useState("all");
   const [gearTier, setGearTier] = useState("6");
@@ -123,76 +163,88 @@ export default function Home() {
   const isArmorEditor =
     editor === "head" || editor === "armor" || editor === "shoes";
 
-  const pickerItems = catalog.filter((item) => {
-    if (item.category !== editor) return false;
-
+  const pickerItems = useMemo(() => {
     const keyword = gearQuery.trim().toLowerCase();
 
-    const searchable = `
-        ${item.name}
-        ${item.enName || ""}
-        ${item.id}
-        T${item.tier}_${item.id}@${item.enchant}
+    return catalog.filter((item) => {
+      if (item.category !== editor) return false;
+
+      const searchable = `
+      ${item.name}
+      ${item.enName || ""}
+      ${item.id}
+      T${item.tier}_${item.id}@${item.enchant}
     `.toLowerCase();
 
-    if (!searchable.includes(keyword)) return false;
+      if (!searchable.includes(keyword)) return false;
 
-    if (
-      editor === "weapon" &&
-      gearFamily !== "all" &&
-      getWeaponFamily(item.id) !== gearFamily
-    ) {
-      return false;
-    }
+      if (
+        editor === "weapon" &&
+        gearFamily !== "all" &&
+        getWeaponFamily(item.id) !== gearFamily
+      ) {
+        return false;
+      }
 
-    if (
-      isArmorEditor &&
-      gearMaterial !== "all" &&
-      getArmorMaterial(item.id) !== gearMaterial
-    ) {
-      return false;
-    }
+      if (
+        isArmorEditor &&
+        gearMaterial !== "all" &&
+        getArmorMaterial(item.id) !== gearMaterial
+      ) {
+        return false;
+      }
 
-    if (gearTier !== "all" && item.tier !== Number(gearTier)) {
-      return false;
-    }
+      if (gearTier !== "all" && item.tier !== Number(gearTier)) {
+        return false;
+      }
 
-    if (gearEnchant !== "all" && item.enchant !== Number(gearEnchant)) {
-      return false;
-    }
+      if (gearEnchant !== "all" && item.enchant !== Number(gearEnchant)) {
+        return false;
+      }
 
-    return true;
-  });
+      return true;
+    });
+  }, [
+    editor,
+    gearQuery,
+    gearFamily,
+    gearMaterial,
+    gearTier,
+    gearEnchant,
+    isArmorEditor,
+  ]);
 
-  const filteredItems = catalog.filter((item) => {
+  const filteredItems = useMemo(() => {
     const keyword = query.trim().toLowerCase();
 
-    const matchesSearch = `${item.name} ${item.enName || ""} ${item.id}`
-      .toLowerCase()
-      .includes(keyword);
+    return catalog.filter((item) => {
+      const matchesSearch = `${item.name} ${item.enName || ""} ${item.id}`
+        .toLowerCase()
+        .includes(keyword);
 
-    const matchesCategory =
-      libraryCategory === "all" || item.category === libraryCategory;
+      const matchesCategory =
+        libraryCategory === "all" || item.category === libraryCategory;
 
-    const matchesWeapon =
-      libraryCategory !== "weapon" ||
-      libraryWeapon === "all" ||
-      getWeaponFamily(item.id) === libraryWeapon;
+      const matchesWeapon =
+        libraryCategory !== "weapon" ||
+        libraryWeapon === "all" ||
+        getWeaponFamily(item.id) === libraryWeapon;
 
-    const matchesTier =
-      libraryTier === "all" || item.tier === Number(libraryTier);
+      const matchesTier =
+        libraryTier === "all" || item.tier === Number(libraryTier);
 
-    const matchesEnchant =
-      libraryEnchant === "all" || item.enchant === Number(libraryEnchant);
+      const matchesEnchant =
+        libraryEnchant === "all" || item.enchant === Number(libraryEnchant);
 
-    return (
-      matchesSearch &&
-      matchesCategory &&
-      matchesWeapon &&
-      matchesTier &&
-      matchesEnchant
-    );
-  });
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesWeapon &&
+        matchesTier &&
+        matchesEnchant
+      );
+    });
+  }, [query, libraryCategory, libraryWeapon, libraryTier, libraryEnchant]);
 
   const totalLibraryPages = Math.max(
     1,
@@ -205,20 +257,163 @@ export default function Home() {
   );
 
   useEffect(() => {
-    try {
-      const v = localStorage.getItem(storageKey);
-      if (v) {
-        const saved = JSON.parse(v);
-        if (saved.parties?.length) setRoom(saved);
+    const controller = new AbortController();
+
+    async function loadAuth() {
+      try {
+        const response = await fetch("/api/auth/me", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          setAuthUser(null);
+          return;
+        }
+
+        const result = await response.json();
+
+        setAuthUser(result.status ? result.data : null);
+      } catch {
+        if (!controller.signal.aborted) {
+          setAuthUser(null);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setAuthLoading(false);
+        }
       }
-    } catch {}
-    setReady(true);
+    }
+
+    loadAuth();
+
+    return () => controller.abort();
   }, []);
+
+  const loadRoom = useCallback(async () => {
+    if (busyRef.current || readingRef.current) return;
+
+    readingRef.current = true;
+
+    const requestId = ++requestIdRef.current;
+
+    try {
+      const response = await fetch("/api/war-room", {
+        method: "GET",
+        cache: "no-store",
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.status || !result.data) {
+        throw new Error(result.message || "读取作战室失败");
+      }
+
+      if (requestId === requestIdRef.current && !busyRef.current) {
+        setRoom(result.data);
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "无法连接数据库");
+    } finally {
+      readingRef.current = false;
+      setReady(true);
+    }
+  }, []);
+
   useEffect(() => {
-    if (ready) localStorage.setItem(storageKey, JSON.stringify(room));
-  }, [room, ready]);
+    // 删除旧版本的作战室数据，不迁移到数据库
+    try {
+      localStorage.removeItem("wp-zvz-room-v1");
+    } catch {}
+
+    void loadRoom();
+
+    const timer = window.setInterval(() => {
+      void loadRoom();
+    }, 5000);
+
+    return () => window.clearInterval(timer);
+  }, [loadRoom]);
+
+  async function sendCommand(
+    command: Record<string, unknown>,
+    successMessage = "保存成功",
+  ): Promise<DatabaseRoom | null> {
+    if (!room.id || busyRef.current) return null;
+
+    busyRef.current = true;
+    requestIdRef.current++;
+
+    setSaving(true);
+    setNotice("正在保存...");
+
+    let refreshNeeded = false;
+
+    try {
+      const response = await fetch("/api/war-room", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          eventId: room.id,
+          command,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.status || !result.data) {
+        refreshNeeded = true;
+
+        throw new Error(result.message || "操作失败");
+      }
+
+      setRoom(result.data);
+      setNotice(successMessage);
+
+      return result.data;
+    } catch (error) {
+      refreshNeeded = true;
+
+      setNotice(error instanceof Error ? error.message : "操作失败，请重试");
+
+      return null;
+    } finally {
+      busyRef.current = false;
+      setSaving(false);
+
+      if (refreshNeeded) {
+        void loadRoom();
+      }
+    }
+  }
+
   const party = room.parties.find((p) => p.id === partyId) || room.parties[0];
+  const canReorderSlots =
+    can("slots.update") && roleFilter === "all" && !saving;
   const slot = party.slots.find((s) => s.id === slotId) || party.slots[0];
+  const selectedPartyId = party.id;
+  const selectedSlotId = slot?.id || "";
+
+  useEffect(() => {
+    if (!room.id) return;
+
+    if (partyId !== selectedPartyId) {
+      setPartyId(selectedPartyId);
+      setSlotId(selectedSlotId);
+      setRoleFilter("all");
+      setEditor(null);
+      setName("");
+      return;
+    }
+
+    if (slotId !== selectedSlotId) {
+      setSlotId(selectedSlotId);
+      setEditor(null);
+      setName("");
+    }
+  }, [room.id, partyId, slotId, selectedPartyId, selectedSlotId]);
   const draftGear: Gear = slot ? gearDrafts[slot.id] || slot.gear : {};
 
   const hasUnsavedGear = Boolean(slot && gearDrafts[slot.id]);
@@ -226,155 +421,184 @@ export default function Home() {
   const filled = allSlots.filter((s) => s.player).length,
     total = allSlots.length,
     progress = total ? Math.round((filled / total) * 100) : 0;
-  function updateSlot(patch: Partial<Slot>) {
-    if (!slot) return;
-    setRoom((old) => ({
-      ...old,
-      parties: old.parties.map((p) =>
-        p.id === party.id
-          ? {
-              ...p,
-              slots: p.slots.map((s) =>
-                s.id === slot.id ? { ...s, ...patch } : s,
-              ),
-            }
-          : p,
-      ),
-    }));
+
+  async function moveSlot(sourceId: string, targetId: string, after: boolean) {
+    if (!can("slots.update")) return;
+    if (busyRef.current) return;
+    if (roleFilter !== "all") return;
+    if (sourceId === targetId) return;
+
+    const slots = [...party.slots];
+
+    const fromIndex = slots.findIndex((s) => s.id === sourceId);
+
+    if (fromIndex === -1) return;
+
+    const [movedSlot] = slots.splice(fromIndex, 1);
+
+    const targetIndex = slots.findIndex((s) => s.id === targetId);
+
+    if (targetIndex === -1) return;
+
+    const insertIndex = after ? targetIndex + 1 : targetIndex;
+
+    slots.splice(insertIndex, 0, movedSlot);
+
+    const slotIds = slots.map((s) => s.id);
+
+    if (slotIds.every((id, index) => id === party.slots[index].id)) {
+      return;
+    }
+
+    await sendCommand(
+      {
+        action: "slot.reorder",
+        partyId: party.id,
+        slotIds,
+      },
+      "位置排序已保存",
+    );
+  }
+
+  function finishSlotDrag() {
+    setDraggingSlotId(null);
+    setDragTarget(null);
   }
   function selectSlot(s: Slot) {
     setSlotId(s.id);
     setName("");
     setEditor(null);
   }
-  function addParty() {
-    const id = crypto.randomUUID();
+  async function addParty() {
+    if (!can("parties.create")) return;
 
-    const slots = Array.from({ length: MAX_PARTY_SIZE }, () =>
-      createEmptySlot(),
+    const result = await sendCommand(
+      {
+        action: "party.create",
+      },
+      "队伍已新增",
     );
 
-    setRoom((old) => ({
-      ...old,
-      parties: [
-        ...old.parties,
-        {
-          id,
-          name: getNextPartyName(old.parties),
-          description: "新队伍",
-          slots,
-        },
-      ],
-    }));
+    if (!result) return;
 
-    setPartyId(id);
-    setSlotId(slots[0].id);
+    const newParty = result.parties[result.parties.length - 1];
+
+    if (!newParty) return;
+
+    setPartyId(newParty.id);
+    setSlotId(newParty.slots[0]?.id || "");
     setRoleFilter("all");
     setEditor(null);
     setName("");
   }
-  function copyParty() {
-    const id = crypto.randomUUID();
-    setRoom((old) => ({
-      ...old,
-      parties: [
-        ...old.parties,
-        {
-          ...party,
-          id,
-          name: getNextPartyName(old.parties),
-          slots: party.slots.map((s) => ({
-            ...s,
-            id: crypto.randomUUID(),
-            player: "",
-          })),
-        },
-      ],
-    }));
-    setPartyId(id);
+
+  async function copyParty() {
+    if (!can("parties.create")) return;
+
+    const result = await sendCommand(
+      {
+        action: "party.copy",
+        partyId: party.id,
+      },
+      "队伍已复制",
+    );
+
+    if (!result) return;
+
+    const newParty = result.parties[result.parties.length - 1];
+
+    if (!newParty) return;
+
+    setPartyId(newParty.id);
+    setSlotId(newParty.slots[0]?.id || "");
     setRoleFilter("all");
-    setSlotId("");
     setEditor(null);
     setName("");
   }
-  function addSlot() {
+
+  async function addSlot() {
+    if (!can("slots.create")) return;
+
     if (party.slots.length >= MAX_PARTY_SIZE) {
       setNotice("每个队伍最多只能有 20 人");
       return;
     }
 
-    const newSlot = createEmptySlot();
+    const result = await sendCommand(
+      {
+        action: "slot.create",
+        partyId: party.id,
+      },
+      "位置已新增",
+    );
 
-    setRoom((old) => ({
-      ...old,
-      parties: old.parties.map((p) =>
-        p.id === party.id
-          ? {
-              ...p,
-              slots: [...p.slots, newSlot],
-            }
-          : p,
-      ),
-    }));
+    if (!result) return;
 
-    setSlotId(newSlot.id);
+    const updatedParty = result.parties.find((p) => p.id === party.id);
+
+    const slots = updatedParty?.slots || [];
+
+    setSlotId(slots[slots.length - 1]?.id || "");
     setRoleFilter("all");
     setEditor(null);
     setName("");
   }
-  function deleteParty() {
+  async function deleteParty() {
+    if (!can("parties.delete")) return;
+
     if (room.parties.length <= 1) {
       setNotice("至少需要保留一个队伍");
       return;
     }
 
-    if (!window.confirm(`确定删除 ${party.name} 及里面的所有成员和配装吗？`)) {
+    if (!window.confirm(`确定删除 ${party.name} 吗？`)) {
       return;
     }
+
+    const result = await sendCommand(
+      {
+        action: "party.delete",
+        partyId: party.id,
+      },
+      "队伍已删除",
+    );
+
+    if (!result) return;
+
     removeGearDrafts(party.slots.map((s) => s.id));
 
-    const remaining = room.parties.filter((p) => p.id !== party.id);
+    const remaining = result.parties[0];
 
-    setRoom((old) => ({
-      ...old,
-      parties: remaining,
-    }));
-
-    setPartyId(remaining[0].id);
-    setSlotId(remaining[0].slots[0]?.id || "");
+    setPartyId(remaining?.id || "");
+    setSlotId(remaining?.slots[0]?.id || "");
     setRoleFilter("all");
     setEditor(null);
     setName("");
-    setNotice("队伍已删除");
   }
-  function deleteSlot() {
-    if (!slot) return;
+  async function deleteSlot() {
+    if (!can("slots.delete") || !slot) return;
 
-    const message = slot.player
-      ? `确定删除 ${slot.player} 的位置及配装吗？`
-      : "确定删除这个位置吗？";
+    if (!window.confirm("确定删除这个位置及配装吗？")) {
+      return;
+    }
 
-    if (!window.confirm(message)) return;
+    const result = await sendCommand(
+      {
+        action: "slot.delete",
+        slotId: slot.id,
+      },
+      "位置已删除",
+    );
+
+    if (!result) return;
+
     removeGearDrafts([slot.id]);
 
-    const remaining = party.slots.filter((s) => s.id !== slot.id);
+    const updatedParty = result.parties.find((p) => p.id === party.id);
 
-    setRoom((old) => ({
-      ...old,
-      parties: old.parties.map((p) =>
-        p.id === party.id
-          ? {
-              ...p,
-              slots: remaining,
-            }
-          : p,
-      ),
-    }));
-
-    setSlotId(remaining[0]?.id || "");
+    setSlotId(updatedParty?.slots[0]?.id || "");
     setEditor(null);
     setName("");
-    setNotice("位置已删除");
   }
   function openEditor(c: Category) {
     if (c === "offhand" && draftGear.weapon?.id.startsWith("2H_")) {
@@ -408,7 +632,7 @@ export default function Home() {
   }
 
   function selectEquipment(item: Item) {
-    if (!slot) return;
+    if (busyRef.current || !can("equipment.update") || !slot) return;
 
     setGearDrafts((old) => {
       const gear = {
@@ -437,20 +661,40 @@ export default function Home() {
     });
   }
 
-  function saveBuild() {
+  async function saveBuild() {
+    if (!can("equipment.update")) return;
     if (!slot || !hasUnsavedGear) return;
 
-    updateSlot({
-      gear: { ...draftGear },
-    });
+    const gear = Object.fromEntries(
+      Object.entries(draftGear).map(([category, item]) => [
+        category,
+        {
+          id: item.id,
+          name: item.name,
+          category: item.category,
+          tier: item.tier,
+          enchant: item.enchant,
+        },
+      ]),
+    );
+
+    const result = await sendCommand(
+      {
+        action: "slot.gear",
+        slotId: slot.id,
+        gear,
+      },
+      "整套配装已保存",
+    );
+
+    if (!result) return;
 
     removeGearDrafts([slot.id]);
     setEditor(null);
-    setNotice("整套配装已保存");
   }
 
   function cancelBuild() {
-    if (!slot || !hasUnsavedGear) return;
+    if (busyRef.current || !slot || !hasUnsavedGear) return;
 
     if (!window.confirm("确定放弃这次配装修改吗？")) {
       return;
@@ -462,7 +706,7 @@ export default function Home() {
   }
 
   function clearEquipment() {
-    if (!slot || !editor) return;
+    if (busyRef.current || !can("equipment.update") || !slot || !editor) return;
 
     setGearDrafts((old) => {
       const gear = {
@@ -478,17 +722,110 @@ export default function Home() {
     });
   }
 
-  function claim(e: React.FormEvent) {
-    e.preventDefault();
-    const player = name.trim();
-    if (!player) return;
-    if (allSlots.some((s) => s.player.toLowerCase() === player.toLowerCase())) {
-      setNotice("这名玩家已经认领其他位置。");
+  async function clearAllPlayers() {
+    if (!can("events.clear_players")) return;
+
+    if (!window.confirm("确定清空所有队伍的报名人员吗？现有配装将保留。")) {
       return;
     }
-    updateSlot({ player });
-    setName("");
-    setNotice("位置认领成功");
+
+    await sendCommand(
+      {
+        action: "event.clearPlayers",
+      },
+      "所有报名人员已清空",
+    );
+  }
+
+  async function claim(e: React.FormEvent) {
+    e.preventDefault();
+
+    const player = name.trim();
+
+    if (!slot || !player || slot.player) return;
+
+    if (!room.registrationOpen) {
+      setNotice("目前报名已关闭");
+      return;
+    }
+
+    const result = await sendCommand(
+      {
+        action: "claim",
+        slotId: slot.id,
+        player,
+      },
+      "位置认领成功",
+    );
+
+    if (result) {
+      setName("");
+    }
+  }
+
+  async function releaseSlot() {
+    if (!slot || !slot.player) return;
+
+    if (!room.registrationOpen && !can("slots.clear_player")) {
+      return;
+    }
+
+    if (!window.confirm(`确定释放 ${slot.player} 的位置吗？`)) {
+      return;
+    }
+
+    await sendCommand(
+      {
+        action: "release",
+        slotId: slot.id,
+        expectedPlayer: slot.player,
+      },
+      "位置已释放",
+    );
+  }
+
+  async function saveEvent(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    if (!can("events.update")) return;
+
+    const form = new FormData(e.currentTarget);
+
+    const result = await sendCommand(
+      {
+        action: "event.update",
+        title: String(form.get("title") || "").trim(),
+        date: String(form.get("date") || ""),
+        location: String(form.get("location") || "").trim(),
+      },
+      "活动设置已保存",
+    );
+
+    if (result) {
+      setEventEdit(false);
+    }
+  }
+
+  async function handleLogout() {
+    try {
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+      });
+
+      if (!response.ok) {
+        setNotice("登出失败，请重试");
+        return;
+      }
+
+      setAuthUser(null);
+      setEditor(null);
+      setEventEdit(false);
+      setGearDrafts({});
+
+      window.location.replace("/");
+    } catch {
+      setNotice("登出失败，请重试");
+    }
   }
   return (
     <div className="shell">
@@ -502,40 +839,132 @@ export default function Home() {
             <span>PARADISE</span>
           </div>
         </div>
-        <div className="nav-caption">GUILD WORKSPACE</div>
-        <button
-          className={screen === "room" ? "nav active" : "nav"}
-          onClick={() => setScreen("room")}
-        >
-          <Swords />
-          ZvZ 作战室
-        </button>
-        <button
-          className={screen === "library" ? "nav active" : "nav"}
-          onClick={() => setScreen("library")}
-        >
-          <Layers />
-          装备库
-        </button>
-        <div className="sidebar-bottom">
-          <div className="avatar">WP</div>
-          <div>
-            <strong>Western Paradise</strong>
-            <small>本地开发模式</small>
-          </div>
+        <div className="sidebar-menu">
+          <div className="nav-caption">GUILD WORKSPACE</div>
+          <button
+            className={screen === "room" ? "nav active" : "nav"}
+            onClick={() => setScreen("room")}
+          >
+            <Swords />
+            ZvZ 作战室
+          </button>
+          <button
+            className={screen === "library" ? "nav active" : "nav"}
+            onClick={() => setScreen("library")}
+          >
+            <Layers />
+            装备库
+          </button>
+          {(can("accounts.view") || can("permissions.view")) && (
+            <div className="nav-caption mt-6">SYSTEM MANAGEMENT</div>
+          )}
+
+          {can("accounts.view") && (
+            <button
+              className={screen === "accounts" ? "nav active" : "nav"}
+              onClick={() => setScreen("accounts")}
+            >
+              <Users size={19} />
+              账号管理
+            </button>
+          )}
+
+          {can("permissions.view") && (
+            <button
+              className={screen === "permissions" ? "nav active" : "nav"}
+              onClick={() => setScreen("permissions")}
+            >
+              <ShieldCheck size={19} />
+              权限管理
+            </button>
+          )}
+        </div>
+        <div className="sidebar-bottom flex-col !items-stretch">
+          {authLoading ? (
+            <small>正在检查登录状态...</small>
+          ) : authUser ? (
+            <>
+              <div className="flex items-center gap-3">
+                <div className="avatar">
+                  {authUser.name.slice(0, 2).toUpperCase()}
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <strong>{authUser.name}</strong>
+                  <small>
+                    {authUser.role === "tech"
+                      ? "Super Admin"
+                      : authUser.role === "master"
+                        ? "Guild Master"
+                        : "Staff"}
+                  </small>
+                </div>
+              </div>
+
+              {authUser.mustChangePassword && (
+                <Link href="/change-password" className="nav">
+                  修改初始密码
+                </Link>
+              )}
+
+              <button className="nav" onClick={handleLogout}>
+                <LogOut size={17} />
+                Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-3">
+                <div className="avatar">WP</div>
+                <div>
+                  <strong>Western Paradise</strong>
+                  <small>Guest Mode</small>
+                </div>
+              </div>
+
+              <Link href="/login" className="nav">
+                <Shield size={17} />
+                Login
+              </Link>
+            </>
+          )}
         </div>
       </aside>
       <main className="main">
         <div className="topline">
           <span>
-            公会管理 <b>/</b> {screen === "room" ? "ZvZ 作战室" : "装备库"}
+            公会管理 <b>/</b>{" "}
+            {
+              {
+                room: "ZvZ 作战室",
+                library: "装备库",
+                accounts: "账号管理",
+                permissions: "权限管理",
+              }[screen]
+            }
           </span>
           <span className="live">
             <span />
-            本地原型
+
+            {!ready ? "连接中" : room.id ? "数据库模式" : "连接失败"}
           </span>
         </div>
-        {screen === "library" ? (
+        {screen === "accounts" ? (
+          authUser && can("accounts.view") ? (
+            <AccountManagement actorRole={authUser.role} />
+          ) : (
+            <div className="admin-readonly">没有访问权限</div>
+          )
+        ) : screen === "permissions" ? (
+          authUser && can("permissions.view") ? (
+            <PermissionManagement
+              actorRole={authUser.role}
+              actorPermissions={authUser.permissions}
+            />
+          ) : (
+            <div className="admin-readonly">没有访问权限</div>
+          )
+        ) : screen === "library" ? (
           <>
             <header className="hero">
               <div>
@@ -717,6 +1146,26 @@ export default function Home() {
               </button>
             </div>
           </>
+        ) : !ready ? (
+          <div className="empty-detail">
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-gray-700 border-t-amber-400" />
+
+            <h2>正在读取作战室数据</h2>
+
+            <p>请稍候...</p>
+          </div>
+        ) : !room.id ? (
+          <div className="empty-detail">
+            <Package size={28} />
+
+            <h2>无法读取作战室</h2>
+
+            <p>{notice || "请检查数据库连接"}</p>
+
+            <button className="button" onClick={() => void loadRoom()}>
+              重新连接
+            </button>
+          </div>
         ) : (
           <>
             <header className="hero">
@@ -725,53 +1174,104 @@ export default function Home() {
                   <CalendarDays size={14} /> {room.date.replace("T", " ")}
                 </p>
                 <h1>{room.title}</h1>
+                <div className="my-2">
+                  <span
+                    className={`inline-flex items-center gap-2 rounded-md px-3 py-1 text-xs font-medium ${
+                      room.registrationOpen
+                        ? "bg-emerald-500/10 text-emerald-400"
+                        : "bg-red-500/10 text-red-400"
+                    }`}
+                  >
+                    <span className="h-2 w-2 rounded-full bg-current" />
+
+                    {room.registrationOpen ? "报名开放中" : "报名已关闭"}
+                  </span>
+                </div>
                 <p>
                   <MapPin size={15} /> {room.location} <span>·</span> Western
                   Paradise
                 </p>
               </div>
-              <button
-                onClick={() => setEventEdit(!eventEdit)}
-                className="button"
-              >
-                <Settings2 size={16} /> 活动设置
-              </button>
+              <div className="flex flex-wrap gap-2">
+                {can("events.clear_players") && (
+                  <button
+                    className="button danger-button"
+                    onClick={clearAllPlayers}
+                    disabled={saving}
+                  >
+                    <Trash2 size={16} />
+                    清空报名
+                  </button>
+                )}
+
+                {can("events.manage_registration") && (
+                  <button
+                    className="button"
+                    disabled={saving}
+                    onClick={() =>
+                      void sendCommand(
+                        {
+                          action: "event.registration",
+                          registrationOpen: !room.registrationOpen,
+                        },
+                        room.registrationOpen ? "报名已关闭" : "报名已开放",
+                      )
+                    }
+                  >
+                    {room.registrationOpen ? "关闭报名" : "开放报名"}
+                  </button>
+                )}
+
+                {can("events.update") && (
+                  <button
+                    className="button"
+                    disabled={saving}
+                    onClick={() => setEventEdit(!eventEdit)}
+                  >
+                    <Settings2 size={16} />
+                    活动设置
+                  </button>
+                )}
+              </div>
             </header>
-            {eventEdit && (
-              <section className="event-form">
+            {eventEdit && can("events.update") && (
+              <form className="event-form" onSubmit={saveEvent}>
                 <label>
                   活动名称
-                  <input
-                    value={room.title}
-                    onChange={(e) =>
-                      setRoom({ ...room, title: e.target.value })
-                    }
-                  />
+                  <input name="title" defaultValue={room.title} required />
                 </label>
+
                 <label>
                   时间
                   <input
+                    name="date"
                     type="datetime-local"
-                    value={room.date}
-                    onChange={(e) => setRoom({ ...room, date: e.target.value })}
+                    defaultValue={room.date}
+                    required
                   />
                 </label>
+
                 <label>
                   集合地点
                   <input
-                    value={room.location}
-                    onChange={(e) =>
-                      setRoom({ ...room, location: e.target.value })
-                    }
+                    name="location"
+                    defaultValue={room.location}
+                    required
                   />
                 </label>
+
+                <button className="button gold" type="submit" disabled={saving}>
+                  保存活动设置
+                </button>
+
                 <button
-                  className="button gold"
+                  className="button"
+                  type="button"
                   onClick={() => setEventEdit(false)}
                 >
-                  完成
+                  取消
                 </button>
-              </section>
+              </form>
             )}
             <div className="stats">
               <div>
@@ -819,14 +1319,16 @@ export default function Home() {
                     </small>
                   </button>
                 ))}
-                <button
-                  className="icon-button"
-                  onClick={addParty}
-                  aria-label="新增分队"
-                  title="新增分队"
-                >
-                  <Plus size={17} />
-                </button>
+                {can("parties.create") && (
+                  <button
+                    className="icon-button"
+                    onClick={addParty}
+                    aria-label="新增分队"
+                    title="新增分队"
+                  >
+                    <Plus size={17} />
+                  </button>
+                )}
               </div>
               <div className="view-switch">
                 <button
@@ -849,45 +1351,71 @@ export default function Home() {
               <section className="roster">
                 <div className="panel-heading">
                   <div>
-                    <input
-                      className="party-name"
-                      aria-label="分队名称"
-                      value={party.description}
-                      onChange={(e) =>
-                        setRoom((old) => ({
-                          ...old,
-                          parties: old.parties.map((p) =>
-                            p.id === party.id
-                              ? { ...p, description: e.target.value }
-                              : p,
-                          ),
-                        }))
-                      }
-                    />
+                    {can("parties.update") ? (
+                      <input
+                        key={`${party.id}:${party.description}`}
+                        className="party-name"
+                        aria-label="分队名称"
+                        defaultValue={party.description}
+                        disabled={saving}
+                        onBlur={async (e) => {
+                          const input = e.currentTarget;
+                          const description = input.value.trim();
+
+                          if (description === party.description) return;
+
+                          const result = await sendCommand(
+                            {
+                              action: "party.update",
+                              partyId: party.id,
+                              description,
+                            },
+                            "队伍名称已更新",
+                          );
+
+                          if (!result) {
+                            input.value = party.description;
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.currentTarget.blur();
+                          }
+                        }}
+                      />
+                    ) : (
+                      <h2 className="text-lg font-semibold">
+                        {party.description}
+                      </h2>
+                    )}
                     <p>
                       {party.slots.length} 个位置 ·{" "}
                       {party.slots.filter((s) => s.player).length} 人报名
                     </p>
                   </div>
                   <div className="panel-actions">
-                    <button
-                      className="icon-button"
-                      onClick={copyParty}
-                      title="复制分队"
-                      aria-label="复制分队"
-                    >
-                      <Copy size={17} />
-                    </button>
+                    {can("parties.create") && (
+                      <button
+                        className="icon-button"
+                        onClick={copyParty}
+                        title="复制分队"
+                        aria-label="复制分队"
+                      >
+                        <Copy size={17} />
+                      </button>
+                    )}
 
-                    <button
-                      className="icon-button danger-button"
-                      onClick={deleteParty}
-                      disabled={room.parties.length <= 1}
-                      title="删除分队"
-                      aria-label="删除分队"
-                    >
-                      <Trash2 size={17} />
-                    </button>
+                    {can("parties.delete") && (
+                      <button
+                        className="icon-button danger-button"
+                        onClick={deleteParty}
+                        disabled={room.parties.length <= 1}
+                        title="删除分队"
+                        aria-label="删除分队"
+                      >
+                        <Trash2 size={17} />
+                      </button>
+                    )}
                   </div>
                 </div>
                 <div className="filters">
@@ -919,16 +1447,81 @@ export default function Home() {
                     )
                     .map((s) => (
                       <button
-                        className={
-                          "slot " + (slot?.id === s.id ? "active-slot" : "")
-                        }
+                        className={[
+                          "slot",
+                          slot?.id === s.id ? "active-slot" : "",
+                          canReorderSlots ? "draggable-slot" : "",
+                          draggingSlotId === s.id ? "dragging-slot" : "",
+                          dragTarget?.id === s.id
+                            ? dragTarget.after
+                              ? "drag-over-after"
+                              : "drag-over-before"
+                            : "",
+                        ].join(" ")}
                         key={s.id}
-                        style={{ borderLeftColor: roles[s.role].color }}
+                        style={{
+                          borderLeftColor: roles[s.role].color,
+                        }}
+                        draggable={canReorderSlots}
                         onClick={() => selectSlot(s)}
+                        onDragStart={(e) => {
+                          if (!canReorderSlots) {
+                            e.preventDefault();
+                            return;
+                          }
+
+                          setDraggingSlotId(s.id);
+
+                          e.dataTransfer.effectAllowed = "move";
+                          e.dataTransfer.setData("text/plain", s.id);
+                        }}
+                        onDragOver={(e) => {
+                          if (
+                            !canReorderSlots ||
+                            !draggingSlotId ||
+                            draggingSlotId === s.id
+                          ) {
+                            return;
+                          }
+
+                          e.preventDefault();
+
+                          e.dataTransfer.dropEffect = "move";
+
+                          const rect = e.currentTarget.getBoundingClientRect();
+
+                          setDragTarget({
+                            id: s.id,
+                            after: e.clientY > rect.top + rect.height / 2,
+                          });
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+
+                          const rect = e.currentTarget.getBoundingClientRect();
+
+                          if (canReorderSlots && draggingSlotId) {
+                            moveSlot(
+                              draggingSlotId,
+                              s.id,
+                              e.clientY > rect.top + rect.height / 2,
+                            );
+                          }
+
+                          finishSlotDrag();
+                        }}
+                        onDragEnd={finishSlotDrag}
                       >
                         <GearIcon item={s.gear.weapon} small />
                         <div className="slot-body">
                           <div>
+                            {canReorderSlots && (
+                              <GripVertical
+                                size={16}
+                                className="slot-drag-handle"
+                              />
+                            )}
+
                             <strong>{s.gear.weapon?.name || "未配置"}</strong>
                             <span style={{ color: roles[s.role].color }}>
                               {roles[s.role].label}
@@ -966,17 +1559,19 @@ export default function Home() {
                       </button>
                     ))}
                 </div>
-                <button
-                  className="add-slot"
-                  onClick={addSlot}
-                  disabled={party.slots.length >= MAX_PARTY_SIZE}
-                >
-                  <Plus size={17} />
-                  {party.slots.length >= MAX_PARTY_SIZE
-                    ? "队伍已满"
-                    : "新增位置"}
-                  ({party.slots.length}/20)
-                </button>
+                {can("slots.create") && (
+                  <button
+                    className="add-slot"
+                    onClick={addSlot}
+                    disabled={saving || party.slots.length >= MAX_PARTY_SIZE}
+                  >
+                    <Plus size={17} />
+                    {party.slots.length >= MAX_PARTY_SIZE
+                      ? "队伍已满"
+                      : "新增位置"}
+                    ({party.slots.length}/{MAX_PARTY_SIZE})
+                  </button>
+                )}
               </section>
               <aside className="detail">
                 {slot ? (
@@ -988,32 +1583,53 @@ export default function Home() {
                           {party.name} · {roles[slot.role].label}
                         </p>
                       </div>
-                      <button
-                        className="icon-button danger-button"
-                        onClick={deleteSlot}
-                        title="删除当前位置"
-                        aria-label="删除当前位置"
-                      >
-                        <Trash2 size={17} />
-                      </button>
+                      {can("slots.delete") && (
+                        <button
+                          className="icon-button danger-button"
+                          onClick={deleteSlot}
+                          title="删除当前位置"
+                          aria-label="删除当前位置"
+                        >
+                          <Trash2 size={17} />
+                        </button>
+                      )}
                     </div>
                     <div className="build-title">
                       <GearIcon item={draftGear.weapon} />
                       <div>
                         <h3>{draftGear.weapon?.name || "未配置武器"}</h3>
-                        <select
-                          value={slot.role}
-                          aria-label="职业"
-                          onChange={(e) =>
-                            updateSlot({ role: e.target.value as Role })
-                          }
-                        >
-                          {(Object.keys(roles) as Role[]).map((r) => (
-                            <option value={r} key={r}>
-                              {roles[r].label}
-                            </option>
-                          ))}
-                        </select>
+                        {can("slots.update") ? (
+                          <select
+                            value={slot.role}
+                            aria-label="职业"
+                            onChange={(e) =>
+                              void sendCommand(
+                                {
+                                  action: "slot.role",
+                                  slotId: slot.id,
+                                  role: e.target.value as Role,
+                                },
+                                "位置职业已更新",
+                              )
+                            }
+                            disabled={saving}
+                          >
+                            {(Object.keys(roles) as Role[]).map((r) => (
+                              <option value={r} key={r}>
+                                {roles[r].label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span
+                            style={{
+                              color: roles[slot.role].color,
+                              fontSize: "13px",
+                            }}
+                          >
+                            {roles[slot.role].label}
+                          </span>
+                        )}
                       </div>
                     </div>
                     <div className="gear-layout">
@@ -1042,8 +1658,13 @@ export default function Home() {
                             <button
                               key={c}
                               className="gear-cell"
+                              disabled={!can("equipment.update")}
                               onClick={() => openEditor(c)}
-                              title={"修改" + categoryLabels[c]}
+                              title={
+                                can("equipment.update")
+                                  ? "修改" + categoryLabels[c]
+                                  : categoryLabels[c]
+                              }
                             >
                               <GearIcon item={draftGear[c]} />
 
@@ -1055,7 +1676,7 @@ export default function Home() {
                         </div>
                       ))}
                     </div>
-                    {editor && (
+                    {can("equipment.update") && editor && (
                       <div className="gear-editor">
                         <div className="editor-heading">
                           <strong>选择{categoryLabels[editor]}</strong>
@@ -1214,17 +1835,20 @@ export default function Home() {
                           <span className="claimed">
                             <Check size={16} /> {slot.player} 已认领
                           </span>
-                          <button
-                            className="button wide"
-                            onClick={() => {
-                              updateSlot({ player: "" });
-                              setNotice("位置已释放");
-                            }}
-                          >
-                            <LogOut size={15} /> 释放位置
-                          </button>
+
+                          {(room.registrationOpen ||
+                            can("slots.clear_player")) && (
+                            <button
+                              className="button wide"
+                              onClick={releaseSlot}
+                              disabled={saving}
+                            >
+                              <LogOut size={15} />
+                              释放位置
+                            </button>
+                          )}
                         </>
-                      ) : (
+                      ) : room.registrationOpen ? (
                         <form onSubmit={claim}>
                           <label>
                             游戏 ID
@@ -1233,42 +1857,54 @@ export default function Home() {
                               onChange={(e) => setName(e.target.value)}
                               placeholder="输入角色名称"
                               maxLength={24}
+                              disabled={saving}
+                              autoComplete="off"
                               required
                             />
                           </label>
-                          <button className="button gold wide" type="submit">
-                            认领这个位置
+
+                          <button
+                            className="button gold wide"
+                            type="submit"
+                            disabled={saving || !name.trim()}
+                          >
+                            {saving ? "处理中..." : "认领这个位置"}
                           </button>
                         </form>
+                      ) : (
+                        <div className="admin-readonly">目前报名已关闭</div>
                       )}
                     </div>
 
-                    <div className="build-actions">
-                      {hasUnsavedGear && (
-                        <span className="unsaved-label">
-                          ● 有未保存的配装修改
-                        </span>
-                      )}
+                    {can("equipment.update") && (
+                      <div className="build-actions">
+                        {hasUnsavedGear && (
+                          <span className="unsaved-label">
+                            ● 有未保存的配装修改
+                          </span>
+                        )}
 
-                      <div className="build-action-buttons">
-                        <button
-                          className="button"
-                          disabled={!hasUnsavedGear}
-                          onClick={cancelBuild}
-                        >
-                          取消修改
-                        </button>
+                        <div className="build-action-buttons">
+                          <button
+                            className="button"
+                            disabled={!hasUnsavedGear || saving}
+                            onClick={cancelBuild}
+                          >
+                            取消修改
+                          </button>
 
-                        <button
-                          className="button gold"
-                          disabled={!hasUnsavedGear}
-                          onClick={saveBuild}
-                        >
-                          <Check size={17} />
-                          保存整套配装
-                        </button>
+                          <button
+                            className="button gold"
+                            disabled={!hasUnsavedGear || saving}
+                            onClick={saveBuild}
+                          >
+                            <Check size={17} />
+
+                            {saving ? "正在保存..." : "保存整套配装"}
+                          </button>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </>
                 ) : (
                   <div className="empty-detail">
@@ -1284,7 +1920,7 @@ export default function Home() {
                 装备图标由 Albion Online Render 服务提供 · 非官方公会工具
               </span>
               <span aria-live="polite">
-                {notice || "仅保存在当前浏览器，尚未连接数据库"}
+                {notice || "数据由 PostgreSQL 同步"}
               </span>
             </footer>
           </>
