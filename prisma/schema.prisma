@@ -1,0 +1,95 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  tank
+  dps
+  heal
+  support
+}
+
+enum EquipmentCategory {
+  weapon
+  offhand
+  head
+  armor
+  shoes
+  cape
+  food
+  potion
+  mount
+}
+
+model Event {
+  id        String   @id @default(cuid())
+  title     String
+  date      DateTime @db.Timestamptz(3)
+  location  String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  parties Party[]
+
+  @@map("events")
+}
+
+model Party {
+  id          String   @id @default(cuid())
+  eventId     String   @map("event_id")
+  name        String
+  description String   @default("")
+  position    Int
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  event Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  slots PartySlot[]
+
+  @@unique([eventId, position])
+  @@map("parties")
+}
+
+model PartySlot {
+  id        String    @id @default(cuid())
+  partyId   String    @map("party_id")
+  role      Role      @default(dps)
+  player    String    @default("")
+  position  Int
+  claimedAt DateTime? @map("claimed_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  party     Party           @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  equipment SlotEquipment[]
+
+  @@unique([partyId, position])
+  @@map("party_slots")
+}
+
+model SlotEquipment {
+  id        String            @id @default(cuid())
+  slotId    String            @map("slot_id")
+  category  EquipmentCategory
+  itemId    String            @map("item_id")
+  name      String
+  tier      Int
+  enchant   Int               @default(0)
+  createdAt DateTime          @default(now()) @map("created_at")
+  updatedAt DateTime          @updatedAt @map("updated_at")
+
+  slot PartySlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+
+  @@unique([slotId, category])
+  @@map("slot_equipment")
+}
