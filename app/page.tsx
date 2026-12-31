@@ -28,6 +28,9 @@ import {
   LogIn,
   ChevronRight,
   KeyRound,
+  ChevronDown,
+  UserCheck,
+  Save,
 } from "lucide-react";
 import {
   catalog,
@@ -109,6 +112,38 @@ export default function Home() {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [desktopAccountOpen, setDesktopAccountOpen] = useState(false);
+
+  const desktopAccountRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!desktopAccountOpen) return;
+
+    function handleOutsideClick(e: PointerEvent) {
+      if (
+        e.target instanceof Node &&
+        !desktopAccountRef.current?.contains(e.target)
+      ) {
+        setDesktopAccountOpen(false);
+      }
+    }
+
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setDesktopAccountOpen(false);
+
+        desktopAccountRef.current?.querySelector("button")?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [desktopAccountOpen]);
   const mobileMoreRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -860,7 +895,7 @@ export default function Home() {
         slotId: slot.id,
         player,
       },
-      "位置认领成功",
+      "位置报名成功",
     );
 
     if (result) {
@@ -1041,56 +1076,6 @@ export default function Home() {
             </button>
           )}
         </div>
-        <div className="sidebar-bottom flex-col !items-stretch">
-          {authLoading ? (
-            <small>正在检查登录状态...</small>
-          ) : authUser ? (
-            <>
-              <div className="flex items-center gap-3">
-                <div className="avatar">
-                  {authUser.name.slice(0, 2).toUpperCase()}
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <strong>{authUser.name}</strong>
-                  <small>
-                    {authUser.role === "tech"
-                      ? "Super Admin"
-                      : authUser.role === "master"
-                        ? "Guild Master"
-                        : "Staff"}
-                  </small>
-                </div>
-              </div>
-
-              {authUser.mustChangePassword && (
-                <Link href="/change-password" className="nav">
-                  修改初始密码
-                </Link>
-              )}
-
-              <button className="nav" onClick={handleLogout}>
-                <LogOut size={17} />
-                Logout
-              </button>
-            </>
-          ) : (
-            <>
-              <div className="flex items-center gap-3">
-                <div className="avatar">WP</div>
-                <div>
-                  <strong>Western Paradise</strong>
-                  <small>Guest Mode</small>
-                </div>
-              </div>
-
-              <Link href="/login" className="nav">
-                <Shield size={17} />
-                Login
-              </Link>
-            </>
-          )}
-        </div>
       </aside>
       {mobileMenuOpen && (
         <dialog
@@ -1253,11 +1238,88 @@ export default function Home() {
               }[screen]
             }
           </span>
-          <span className="live">
-            <span />
+          <div className="desktop-account" ref={desktopAccountRef}>
+            <button
+              type="button"
+              className={`desktop-account-trigger ${
+                desktopAccountOpen ? "active" : ""
+              }`}
+              disabled={authLoading}
+              aria-expanded={desktopAccountOpen}
+              onClick={() => {
+                setDesktopAccountOpen((old) => !old);
+              }}
+            >
+              <div className="desktop-account-avatar">
+                {authUser ? authUser.name.slice(0, 2).toUpperCase() : "WP"}
+              </div>
 
-            {!ready ? "连接中" : room.id ? "数据库模式" : "连接失败"}
-          </span>
+              <div className="desktop-account-info">
+                <strong>
+                  {authLoading ? "Loading..." : authUser?.name || "Guest"}
+                </strong>
+
+                <small>
+                  {!authUser
+                    ? "Guest Mode"
+                    : authUser.role === "tech"
+                      ? "Super Admin"
+                      : authUser.role === "master"
+                        ? "Guild Master"
+                        : "Staff"}
+                </small>
+              </div>
+
+              <ChevronDown
+                size={16}
+                className={`desktop-account-chevron ${
+                  desktopAccountOpen ? "open" : ""
+                }`}
+              />
+            </button>
+
+            {desktopAccountOpen && (
+              <div className="desktop-account-dropdown">
+                <div className="desktop-account-actions">
+                  {authUser ? (
+                    <>
+                      {authUser.mustChangePassword && (
+                        <Link
+                          href="/change-password"
+                          className="desktop-account-action"
+                          onClick={() => setDesktopAccountOpen(false)}
+                        >
+                          <KeyRound size={17} />
+                          修改初始密码
+                        </Link>
+                      )}
+
+                      <button
+                        type="button"
+                        className="desktop-account-action logout"
+                        onClick={() => {
+                          setDesktopAccountOpen(false);
+                          void handleLogout();
+                        }}
+                      >
+                        <LogOut size={17} />
+                        退出登录
+                      </button>
+                    </>
+                  ) : (
+                    <Link
+                      href="/login"
+                      className="desktop-account-action login"
+                      onClick={() => setDesktopAccountOpen(false)}
+                    >
+                      <LogIn size={17} />
+                      登录管理账号
+                    </Link>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
         {screen === "accounts" ? (
           authUser && can("accounts.view") ? (
@@ -1281,7 +1343,7 @@ export default function Home() {
                 <p className="eyebrow">EQUIPMENT LIBRARY</p>
                 <h1>装备库</h1>
                 <p className="library-description">
-                  通过 Albion Render API 加载装备图片。
+                  通过 Albion 加载装备图片
                 </p>
               </div>
               <button
@@ -1609,17 +1671,24 @@ export default function Home() {
                   />
                 </label>
 
-                <button className="button gold" type="submit" disabled={saving}>
-                  保存活动设置
-                </button>
+                <div className="event-form-actions">
+                  <button
+                    className="button"
+                    type="button"
+                    onClick={() => setEventEdit(false)}
+                    disabled={saving}
+                  >
+                    取消
+                  </button>
 
-                <button
-                  className="button"
-                  type="button"
-                  onClick={() => setEventEdit(false)}
-                >
-                  取消
-                </button>
+                  <button
+                    className="button gold"
+                    type="submit"
+                    disabled={saving}
+                  >
+                    {saving ? "保存中..." : "保存设置"}
+                  </button>
+                </div>
               </form>
             )}
             <div className="stats">
@@ -1637,7 +1706,7 @@ export default function Home() {
                 </strong>
               </div>
               <div>
-                <span>待认领</span>
+                <span>待报名</span>
                 <strong className="amber">{total - filled}</strong>
               </div>
               <div>
@@ -1876,7 +1945,7 @@ export default function Home() {
                               {roles[s.role].label}
                             </span>
                           </div>
-                          <small>{s.player || "等待团员认领"}</small>
+                          <small>{s.player || "等待团员报名"}</small>
                         </div>
                         {view === "list" && (
                           <div className="mini-gears">
@@ -1902,7 +1971,7 @@ export default function Home() {
                               <Check size={13} /> 已报名
                             </>
                           ) : (
-                            "待认领"
+                            "待报名"
                           )}
                         </span>
                       </button>
@@ -2187,19 +2256,23 @@ export default function Home() {
 
                           {pickerItems.length > gearLimit && (
                             <button
-                              className="button wide"
+                              type="button"
+                              className="button wide gear-load-more"
                               onClick={() => setGearLimit((n) => n + 24)}
                             >
-                              加载更多
+                              <ChevronDown size={17} />
+                              加载更多装备
                             </button>
                           )}
 
                           <button
-                            className="button wide"
+                            type="button"
+                            className="button gear-clear-button"
                             disabled={!draftGear[editor]}
                             onClick={clearEquipment}
                           >
-                            清除此装备
+                            <Trash2 size={15} />
+                            清除当前装备
                           </button>
                         </div>
                       </div>
@@ -2208,7 +2281,7 @@ export default function Home() {
                       {slot.player ? (
                         <>
                           <span className="claimed">
-                            <Check size={16} /> {slot.player} 已认领
+                            <Check size={16} /> {slot.player} 已报名
                           </span>
 
                           {(room.registrationOpen ||
@@ -2239,11 +2312,13 @@ export default function Home() {
                           </label>
 
                           <button
-                            className="button gold wide"
+                            className="button wide claim-button"
                             type="submit"
                             disabled={saving || !name.trim()}
                           >
-                            {saving ? "处理中..." : "认领这个位置"}
+                            <UserCheck size={18} />
+
+                            {saving ? "处理中..." : "报名这个位置"}
                           </button>
                         </form>
                       ) : (
@@ -2269,11 +2344,12 @@ export default function Home() {
                           </button>
 
                           <button
-                            className="button gold"
+                            type="button"
+                            className="button gold save-build-button"
                             disabled={!hasUnsavedGear || saving}
                             onClick={saveBuild}
                           >
-                            <Check size={17} />
+                            <Save size={17} />
 
                             {saving ? "正在保存..." : "保存整套配装"}
                           </button>
@@ -2293,9 +2369,6 @@ export default function Home() {
             <footer>
               <span>
                 装备图标由 Albion Online Render 服务提供 · 非官方公会工具
-              </span>
-              <span aria-live="polite">
-                {notice || "数据由 PostgreSQL 同步"}
               </span>
             </footer>
           </>

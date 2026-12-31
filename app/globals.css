@@ -3075,3 +3075,447 @@ footer {
     animation: none;
   }
 }
+
+.shell .main > footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  padding: 16px 0;
+  font-size: 12px;
+}
+
+@media (max-width: 767px) {
+  .shell .main > footer {
+    font-size: 11px;
+    line-height: 1.6;
+  }
+}
+
+/* =========================================
+   Desktop Account Dropdown
+========================================= */
+
+.desktop-account {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.desktop-account-trigger {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  min-width: 180px;
+  padding: 8px 12px;
+
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--text);
+
+  text-align: left;
+
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.desktop-account-trigger:hover,
+.desktop-account-trigger.active {
+  background: #1f252b;
+  border-color: var(--border);
+}
+
+.desktop-account-trigger:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+/* Avatar */
+
+.desktop-account-avatar {
+  display: grid;
+  place-items: center;
+
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+
+  border: 1px solid #48505a;
+  border-radius: 50%;
+
+  background: #343d46;
+  color: var(--gold);
+
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.desktop-account-avatar.large {
+  width: 46px;
+  height: 46px;
+  font-size: 15px;
+}
+
+/* Account Information */
+
+.desktop-account-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.desktop-account-info strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desktop-account-info small {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* Chevron */
+
+.desktop-account-chevron {
+  margin-left: 8px;
+  color: var(--muted);
+  transition: transform 0.2s ease;
+}
+
+.desktop-account-chevron.open {
+  transform: rotate(180deg);
+  color: var(--gold);
+}
+
+/* Dropdown Panel */
+
+.desktop-account-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 100;
+
+  width: 100%;
+  min-width: 180px;
+
+  background: #191d21;
+  border: 1px solid #394149;
+  border-radius: 12px;
+
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+
+  overflow: hidden;
+
+  animation: desktopAccountEnter 0.16s ease-out;
+}
+
+/* Profile */
+
+.desktop-account-profile {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  padding: 18px;
+
+  border-bottom: 1px solid var(--border);
+}
+
+.desktop-account-profile-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.desktop-account-profile-info strong {
+  font-size: 14px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.desktop-account-profile-info small {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.desktop-account-profile-info .admin-role {
+  margin-top: 4px;
+  font-size: 10px;
+}
+
+/* Dropdown Actions */
+
+.desktop-account-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  padding: 6px;
+}
+
+.desktop-account-action {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  width: 100%;
+  min-height: 42px;
+
+  padding: 10px 12px;
+
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+
+  text-align: left;
+  text-decoration: none;
+  color: var(--text);
+
+  font-size: 13px;
+
+  transition: background 0.15s ease;
+}
+
+.desktop-account-action:hover {
+  background: #272e34;
+}
+
+.desktop-account-action.login {
+  color: var(--gold);
+}
+
+.desktop-account-action.logout {
+  color: #ed9999;
+}
+
+.desktop-account-action.logout:hover {
+  background: rgba(237, 153, 153, 0.07);
+}
+
+/* Dropdown Animation */
+
+@keyframes desktopAccountEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mobile keeps its own account menu */
+
+@media (max-width: 767px) {
+  .desktop-account {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desktop-account-dropdown {
+    animation: none;
+  }
+
+  .desktop-account-chevron {
+    transition: none;
+  }
+}
+
+/* =========================================
+   Event Settings Form
+========================================= */
+
+.shell .event-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 10px;
+}
+
+.event-form > label {
+  min-width: 0;
+}
+
+.shell .event-form input {
+  height: 44px;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.event-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.event-form-actions .button {
+  height: 44px;
+  min-width: 76px;
+  margin: 0;
+  padding: 10px 16px;
+}
+
+/* Smaller Desktop / Tablet */
+
+@media (max-width: 1200px) {
+  .shell .event-form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .event-form-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 767px) {
+  .shell .event-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .shell .event-form input {
+    font-size: 16px;
+  }
+
+  .event-form-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-top: 4px;
+  }
+
+  .event-form-actions .button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+/* =========================================
+   Equipment & Registration Button Styles
+========================================= */
+
+/* Load More */
+
+.gear-picker .gear-load-more {
+  min-height: 44px;
+
+  background: transparent;
+  border: 1px dashed #47525c;
+  border-radius: 8px;
+
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.gear-picker .gear-load-more:hover {
+  background: #232a30;
+  border-color: #7f8b95;
+  color: var(--text);
+}
+
+/* Clear Equipment */
+
+.gear-picker .gear-clear-button {
+  align-self: flex-end;
+
+  min-height: 44px;
+  padding: 8px 12px;
+
+  background: transparent;
+  border: 1px solid transparent;
+
+  color: #e38d82;
+  font-size: 12px;
+}
+
+.gear-picker .gear-clear-button:hover:not(:disabled) {
+  background: rgba(227, 141, 130, 0.08);
+  color: #ffb4a9;
+  border-color: #59383a;
+}
+
+.gear-picker .gear-clear-button:disabled {
+  color: #56616a;
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Registration Heading */
+
+.claim-heading {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Claim Position */
+
+.claim .claim-button {
+  min-height: 46px;
+
+  background: #80cba7;
+  border: 1px solid #99dbbb;
+  border-radius: 8px;
+
+  color: #14251c;
+  font-weight: 650;
+}
+
+.claim .claim-button:hover:not(:disabled) {
+  background: #95dbb8;
+}
+
+/* Save Build */
+
+.build-action-buttons .save-build-button {
+  min-height: 46px;
+  border-radius: 8px;
+}
+
+/* Disabled Primary Buttons */
+
+.claim .claim-button:disabled,
+.build-action-buttons .save-build-button:disabled {
+  background: #252c32;
+  border-color: #343d45;
+  color: #65717b;
+
+  opacity: 1;
+  cursor: not-allowed;
+  filter: none;
+}
+
+/* Mobile Touch Targets */
+
+@media (max-width: 767px) {
+  .gear-picker .gear-load-more,
+  .gear-picker .gear-clear-button,
+  .claim .claim-button,
+  .build-action-buttons .save-build-button {
+    min-height: 46px;
+  }
+}
