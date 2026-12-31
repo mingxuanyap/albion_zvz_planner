@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ShieldCheck, Check, RotateCcw } from "lucide-react";
+import { ShieldCheck, Check, RotateCcw, ChevronDown } from "lucide-react";
 
 type Account = {
   id: string;
@@ -33,6 +33,12 @@ const SPECIAL_LABELS: Record<string, string> = {
 };
 
 const ACTIONS = ["view", "create", "update", "delete"];
+const ACTION_LABELS: Record<string, string> = {
+  view: "查看",
+  create: "创建",
+  update: "修改",
+  delete: "删除",
+};
 
 export default function PermissionManagement({
   actorRole,
@@ -170,7 +176,7 @@ export default function PermissionManagement({
   const grantablePermissions = allPermissions.filter(canGrant);
 
   return (
-    <section className="admin-panel">
+    <section className="admin-panel admin-permission-panel">
       <header className="hero">
         <div>
           <h1>权限管理</h1>
@@ -274,7 +280,7 @@ export default function PermissionManagement({
               )}
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto admin-desktop-only">
               <table className="admin-table permission-table">
                 <thead>
                   <tr>
@@ -320,9 +326,72 @@ export default function PermissionManagement({
                 </tbody>
               </table>
             </div>
+            <div className="admin-mobile-only admin-mobile-permission-list">
+              {Object.entries(groups).map(([module, permissions]) => {
+                const enabledCount = permissions.filter((permission) =>
+                  draft.includes(permission),
+                ).length;
+
+                return (
+                  <details
+                    key={`${selectedId}-${module}`}
+                    className="admin-permission-group"
+                  >
+                    <summary>
+                      <ShieldCheck size={20} />
+
+                      <div className="admin-permission-group-title">
+                        <strong>{MODULE_LABELS[module] || module}</strong>
+                        <small>{module}</small>
+                      </div>
+
+                      <span className="admin-permission-count">
+                        {enabledCount}/{permissions.length}
+                      </span>
+
+                      <ChevronDown
+                        size={18}
+                        className="admin-permission-chevron"
+                      />
+                    </summary>
+
+                    <div className="admin-permission-options">
+                      {permissions.map((permission) => {
+                        const action = permission.split(".")[1];
+
+                        const disabled =
+                          !editable || !canGrant(permission) || saving;
+
+                        return (
+                          <label
+                            key={permission}
+                            className={`admin-permission-option ${
+                              disabled ? "readonly" : ""
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={draft.includes(permission)}
+                              disabled={disabled}
+                              onChange={() => togglePermission(permission)}
+                            />
+
+                            <span>
+                              {SPECIAL_LABELS[permission] ||
+                                ACTION_LABELS[action] ||
+                                permission}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </details>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="admin-card mt-5 p-5">
+          <div className="admin-card mt-5 p-5 admin-desktop-only">
             <h2 className="mb-4 font-semibold">Special Permissions</h2>
 
             <div className="space-y-4">
@@ -352,7 +421,7 @@ export default function PermissionManagement({
           </div>
 
           {editable && (
-            <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
+            <div className="mt-5 flex flex-wrap items-center justify-end gap-3 admin-permission-savebar">
               {dirty && (
                 <span className="mr-auto text-sm text-[#d7b773]">
                   ● 有未保存的权限修改

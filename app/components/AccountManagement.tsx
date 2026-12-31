@@ -1,15 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import {
-  Plus,
-  Search,
-  Pencil,
-  KeyRound,
-  Trash2,
-  Lock,
-  X,
-} from "lucide-react";
+import { Plus, Search, Pencil, KeyRound, Trash2, Lock, X } from "lucide-react";
 
 type Account = {
   id: string;
@@ -73,10 +65,7 @@ export default function AccountManagement({ actorRole }: Props) {
     loadAccounts();
   }, [loadAccounts]);
 
-  function openEditor(
-    editorMode: EditorMode,
-    account: Account | null = null
-  ) {
+  function openEditor(editorMode: EditorMode, account: Account | null = null) {
     setError("");
     setNotice("");
     setSelected(account);
@@ -199,15 +188,14 @@ export default function AccountManagement({ actorRole }: Props) {
   const filteredAccounts = accounts.filter((account) =>
     `${account.name} ${account.email} ${account.role}`
       .toLowerCase()
-      .includes(query.trim().toLowerCase())
+      .includes(query.trim().toLowerCase()),
   );
 
   const inputClass =
     "rounded-md border border-[#30373e] bg-[#11161b] px-3 py-2.5";
 
   return (
-    <section className="admin-panel">
-
+    <section className="admin-panel admin-account-panel">
       <header className="hero">
         <div>
           <h1>账号管理</h1>
@@ -215,10 +203,7 @@ export default function AccountManagement({ actorRole }: Props) {
         </div>
 
         {canCreate && (
-          <button
-            className="button gold"
-            onClick={() => openEditor("create")}
-          >
+          <button className="button gold" onClick={() => openEditor("create")}>
             <Plus size={17} />
             创建账号
           </button>
@@ -232,15 +217,15 @@ export default function AccountManagement({ actorRole }: Props) {
         </div>
         <div>
           <span>Active</span>
-          <strong>{accounts.filter(a => a.isActive).length}</strong>
+          <strong>{accounts.filter((a) => a.isActive).length}</strong>
         </div>
         <div>
           <span>Inactive</span>
-          <strong>{accounts.filter(a => !a.isActive).length}</strong>
+          <strong>{accounts.filter((a) => !a.isActive).length}</strong>
         </div>
         <div>
           <span>Staff</span>
-          <strong>{accounts.filter(a => a.role === "staff").length}</strong>
+          <strong>{accounts.filter((a) => a.role === "staff").length}</strong>
         </div>
       </div>
 
@@ -257,14 +242,12 @@ export default function AccountManagement({ actorRole }: Props) {
       )}
 
       <div className="admin-card">
-
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 admin-account-toolbar">
+          <div className="flex items-center gap-2 admin-account-search">
             <Search size={17} />
             <input
               value={query}
-              onChange={e => setQuery(e.target.value)}
+              onChange={(e) => setQuery(e.target.value)}
               placeholder="搜索账号 / Email"
               className={inputClass}
             />
@@ -273,10 +256,9 @@ export default function AccountManagement({ actorRole }: Props) {
           <span className="text-[#8c9aa5]">
             {filteredAccounts.length} 个账号
           </span>
-
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto admin-desktop-only">
           <table className="admin-table">
             <thead>
               <tr>
@@ -289,7 +271,7 @@ export default function AccountManagement({ actorRole }: Props) {
             </thead>
 
             <tbody>
-              {filteredAccounts.map(account => (
+              {filteredAccounts.map((account) => (
                 <tr key={account.id}>
                   <td>
                     <div className="flex items-center gap-3">
@@ -317,10 +299,13 @@ export default function AccountManagement({ actorRole }: Props) {
                   </td>
 
                   <td>
-                    <span className={account.isActive
-                      ? "admin-status active"
-                      : "admin-status inactive"
-                    }>
+                    <span
+                      className={
+                        account.isActive
+                          ? "admin-status active"
+                          : "admin-status inactive"
+                      }
+                    >
                       {account.isActive ? "Active" : "Inactive"}
                     </span>
                   </td>
@@ -333,7 +318,6 @@ export default function AccountManagement({ actorRole }: Props) {
 
                   <td>
                     <div className="flex items-center gap-2">
-
                       {account.canEdit && (
                         <>
                           <button
@@ -373,7 +357,6 @@ export default function AccountManagement({ actorRole }: Props) {
                       {!account.canEdit && !account.canDelete && (
                         <Lock size={16} className="text-[#8c9aa5]" />
                       )}
-
                     </div>
                   </td>
                 </tr>
@@ -381,21 +364,123 @@ export default function AccountManagement({ actorRole }: Props) {
             </tbody>
           </table>
 
-          {loading && (
-            <div className="p-8 text-center">正在加载账号...</div>
-          )}
+          {loading && <div className="p-8 text-center">正在加载账号...</div>}
 
           {!loading && filteredAccounts.length === 0 && (
-            <div className="p-8 text-center text-[#8c9aa5]">
-              没有找到账号
-            </div>
+            <div className="p-8 text-center text-[#8c9aa5]">没有找到账号</div>
+          )}
+        </div>
+        <div className="admin-mobile-only admin-mobile-account-list">
+          {loading ? (
+            <div className="admin-mobile-empty">正在加载账号...</div>
+          ) : filteredAccounts.length === 0 ? (
+            <div className="admin-mobile-empty">没有找到账号</div>
+          ) : (
+            filteredAccounts.map((account) => (
+              <article key={account.id} className="admin-mobile-account-card">
+                {/* Account Profile */}
+                <div className="admin-mobile-account-header">
+                  <div className="avatar">
+                    {account.name.slice(0, 2).toUpperCase()}
+                  </div>
+
+                  <div className="admin-mobile-account-info">
+                    <strong>{account.name}</strong>
+                    <small>{account.email}</small>
+                  </div>
+
+                  <span
+                    className={`admin-status ${
+                      account.isActive ? "active" : "inactive"
+                    }`}
+                  >
+                    {account.isActive ? "Active" : "Inactive"}
+                  </span>
+                </div>
+
+                {/* Role */}
+                <div className="admin-mobile-account-meta">
+                  <span className={`admin-role ${account.role}`}>
+                    {account.role === "tech"
+                      ? "Super Admin"
+                      : account.role === "master"
+                        ? "Guild Master"
+                        : "Staff"}
+                  </span>
+
+                  {account.mustChangePassword && (
+                    <span className="admin-mobile-password-status">
+                      待修改密码
+                    </span>
+                  )}
+                </div>
+
+                {/* Last Login */}
+                <div className="admin-mobile-last-login">
+                  <span>最后登录</span>
+
+                  <strong>
+                    {account.lastLoginAt
+                      ? new Date(account.lastLoginAt).toLocaleString("en-MY")
+                      : "未登录"}
+                  </strong>
+                </div>
+
+                {/* Account Actions */}
+                <div className="admin-mobile-account-actions">
+                  {account.canEdit && (
+                    <>
+                      <button
+                        type="button"
+                        className="button"
+                        disabled={saving}
+                        onClick={() => openEditor("edit", account)}
+                      >
+                        <Pencil size={15} />
+                        编辑
+                      </button>
+
+                      <button
+                        type="button"
+                        className="button"
+                        disabled={saving}
+                        onClick={() => openEditor("reset", account)}
+                      >
+                        <KeyRound size={15} />
+                        重置密码
+                      </button>
+                    </>
+                  )}
+
+                  {account.canDelete && (
+                    <button
+                      type="button"
+                      className="button danger-button"
+                      disabled={saving}
+                      onClick={() => deleteAccount(account)}
+                    >
+                      <Trash2 size={15} />
+                      删除
+                    </button>
+                  )}
+
+                  {!account.canEdit && !account.canDelete && (
+                    <div className="admin-mobile-readonly">
+                      <Lock size={15} />
+                      {account.role === "tech"
+                        ? "受保护的开发者账号"
+                        : "当前账号仅供查看"}
+                    </div>
+                  )}
+                </div>
+              </article>
+            ))
           )}
         </div>
       </div>
 
       {mode && (
         <div className="admin-modal-overlay">
-
           <section
             className="admin-modal"
             role="dialog"
@@ -432,7 +517,6 @@ export default function AccountManagement({ actorRole }: Props) {
               onSubmit={saveAccount}
               className="mt-6 space-y-4"
             >
-
               {mode !== "reset" && (
                 <>
                   <label>
@@ -510,15 +594,10 @@ export default function AccountManagement({ actorRole }: Props) {
                   取消
                 </button>
 
-                <button
-                  type="submit"
-                  className="button gold"
-                  disabled={saving}
-                >
+                <button type="submit" className="button gold" disabled={saving}>
                   {saving ? "Saving..." : "保存"}
                 </button>
               </div>
-
             </form>
           </section>
         </div>

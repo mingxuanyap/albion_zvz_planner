@@ -24,6 +24,10 @@ import {
   ArrowLeft,
   Trash2,
   GripVertical,
+  Menu,
+  LogIn,
+  ChevronRight,
+  KeyRound,
 } from "lucide-react";
 import {
   catalog,
@@ -104,6 +108,41 @@ type AuthUser = {
 export default function Home() {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMoreRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const dialog = mobileMoreRef.current;
+    const media = window.matchMedia("(max-width: 767px)");
+
+    if (!dialog || !media.matches) {
+      setMobileMenuOpen(false);
+      return;
+    }
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+
+    function handleResize() {
+      if (!media.matches) {
+        setMobileMenuOpen(false);
+      }
+    }
+
+    media.addEventListener("change", handleResize);
+
+    return () => {
+      media.removeEventListener("change", handleResize);
+
+      if (dialog.open) {
+        dialog.close();
+      }
+    };
+  }, [mobileMenuOpen]);
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [draggingSlotId, setDraggingSlotId] = useState<string | null>(null);
 
   const [dragTarget, setDragTarget] = useState<{
@@ -154,11 +193,36 @@ export default function Home() {
   const [gearFamily, setGearFamily] = useState("all");
   const [gearLimit, setGearLimit] = useState(24);
 
-  const [libraryWeapon, setLibraryWeapon] = useState("all");
   const [libraryTier, setLibraryTier] = useState("all");
   const [libraryEnchant, setLibraryEnchant] = useState("all");
   const [libraryPage, setLibraryPage] = useState(1);
-  const libraryPageSize = 48;
+  const [libraryPageSize, setLibraryPageSize] = useState(48);
+  const [libraryWeapon, setLibraryWeapon] = useState("all");
+  const [libraryMaterial, setLibraryMaterial] = useState("all");
+  const libraryIsArmor =
+    libraryPageSize === 12 &&
+    (libraryCategory === "head" ||
+      libraryCategory === "armor" ||
+      libraryCategory === "shoes");
+
+  const libraryResultRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+
+    const updatePageSize = () => {
+      setLibraryPageSize(media.matches ? 12 : 48);
+      setLibraryPage(1);
+    };
+
+    updatePageSize();
+
+    media.addEventListener("change", updatePageSize);
+
+    return () => {
+      media.removeEventListener("change", updatePageSize);
+    };
+  }, []);
 
   const isArmorEditor =
     editor === "head" || editor === "armor" || editor === "shoes";
@@ -214,6 +278,14 @@ export default function Home() {
     isArmorEditor,
   ]);
 
+  const hasLibraryFilters =
+    query.trim() !== "" ||
+    libraryCategory !== "all" ||
+    libraryWeapon !== "all" ||
+    (libraryIsArmor && libraryMaterial !== "all") ||
+    libraryTier !== "all" ||
+    libraryEnchant !== "all";
+
   const filteredItems = useMemo(() => {
     const keyword = query.trim().toLowerCase();
 
@@ -230,6 +302,11 @@ export default function Home() {
         libraryWeapon === "all" ||
         getWeaponFamily(item.id) === libraryWeapon;
 
+      const matchesMaterial =
+        !libraryIsArmor ||
+        libraryMaterial === "all" ||
+        getArmorMaterial(item.id) === libraryMaterial;
+
       const matchesTier =
         libraryTier === "all" || item.tier === Number(libraryTier);
 
@@ -240,11 +317,20 @@ export default function Home() {
         matchesSearch &&
         matchesCategory &&
         matchesWeapon &&
+        matchesMaterial &&
         matchesTier &&
         matchesEnchant
       );
     });
-  }, [query, libraryCategory, libraryWeapon, libraryTier, libraryEnchant]);
+  }, [
+    query,
+    libraryCategory,
+    libraryWeapon,
+    libraryMaterial,
+    libraryIsArmor,
+    libraryTier,
+    libraryEnchant,
+  ]);
 
   const totalLibraryPages = Math.max(
     1,
@@ -255,6 +341,21 @@ export default function Home() {
     (libraryPage - 1) * libraryPageSize,
     libraryPage * libraryPageSize,
   );
+
+  function goToLibraryPage(page: number) {
+    const nextPage = Math.max(1, Math.min(page, totalLibraryPages));
+
+    setLibraryPage(nextPage);
+
+    if (libraryPageSize === 12) {
+      requestAnimationFrame(() => {
+        libraryResultRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -468,6 +569,10 @@ export default function Home() {
     setSlotId(s.id);
     setName("");
     setEditor(null);
+
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      setMobileDetailOpen(true);
+    }
   }
   async function addParty() {
     if (!can("parties.create")) return;
@@ -827,8 +932,65 @@ export default function Home() {
       setNotice("登出失败，请重试");
     }
   }
+
+  useEffect(() => {
+    if (!mobileMenuOpen && !mobileDetailOpen) return;
+
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+        setMobileDetailOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [mobileMenuOpen, mobileDetailOpen]);
+
   return (
-    <div className="shell">
+    <div
+      className={[
+        "shell",
+        mobileMenuOpen || mobileDetailOpen ? "mobile-overlay-open" : "",
+      ].join(" ")}
+    >
+      <header className="mobile-app-header">
+        <div className="mobile-app-brand">
+          <div className="mobile-brand-icon">
+            <Shield size={22} />
+          </div>
+
+          <div>
+            <strong>WESTERN PARADISE</strong>
+
+            <small>
+              {
+                {
+                  room: "ZvZ 作战室",
+                  library: "装备库",
+                  accounts: "账号管理",
+                  permissions: "权限管理",
+                }[screen]
+              }
+            </small>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="mobile-account-button"
+          onClick={() => setMobileMenuOpen(true)}
+          aria-label="打开菜单"
+        >
+          <div className="mobile-account-avatar">
+            {authUser ? authUser.name.slice(0, 2).toUpperCase() : "WP"}
+          </div>
+        </button>
+      </header>
+
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark">
@@ -930,6 +1092,154 @@ export default function Home() {
           )}
         </div>
       </aside>
+      {mobileMenuOpen && (
+        <dialog
+          ref={mobileMoreRef}
+          className="mobile-more-dialog"
+          aria-labelledby="mobile-more-title"
+          onCancel={(e) => {
+            e.preventDefault();
+            setMobileMenuOpen(false);
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setMobileMenuOpen(false);
+            }
+          }}
+        >
+          <div className="mobile-more-content">
+            <div className="mobile-more-handle" />
+
+            <div className="mobile-more-heading">
+              <h2 id="mobile-more-title">更多</h2>
+
+              <button
+                type="button"
+                className="mobile-more-close"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="关闭菜单"
+              >
+                <X size={22} />
+              </button>
+            </div>
+
+            {authLoading ? (
+              <div className="mobile-more-loading">正在检查登录状态...</div>
+            ) : (
+              <>
+                {/* Account Profile */}
+
+                <div className="mobile-more-profile">
+                  <div className="mobile-more-avatar">
+                    {authUser ? authUser.name.slice(0, 2).toUpperCase() : "WP"}
+                  </div>
+
+                  <div className="mobile-more-profile-info">
+                    <strong>{authUser?.name || "Western Paradise"}</strong>
+
+                    {authUser && <small>{authUser.email}</small>}
+
+                    <span className="mobile-more-role">
+                      {!authUser
+                        ? "访客模式 · Guest Mode"
+                        : authUser.role === "tech"
+                          ? "开发者"
+                          : authUser.role === "master"
+                            ? "会长"
+                            : "管理人员"}
+                    </span>
+                  </div>
+                </div>
+
+                {authUser ? (
+                  <>
+                    {/* Management Menu */}
+
+                    {(can("accounts.view") || can("permissions.view")) && (
+                      <div className="mobile-more-group">
+                        <div className="mobile-more-label">管理功能</div>
+
+                        {can("accounts.view") && (
+                          <button
+                            type="button"
+                            className={`mobile-more-item ${
+                              screen === "accounts" ? "active" : ""
+                            }`}
+                            onClick={() => {
+                              setScreen("accounts");
+                              setMobileDetailOpen(false);
+                              setMobileMenuOpen(false);
+                            }}
+                          >
+                            <Users size={20} />
+                            <span>账号管理</span>
+                            <ChevronRight size={16} />
+                          </button>
+                        )}
+
+                        {can("permissions.view") && (
+                          <button
+                            type="button"
+                            className={`mobile-more-item ${
+                              screen === "permissions" ? "active" : ""
+                            }`}
+                            onClick={() => {
+                              setScreen("permissions");
+                              setMobileDetailOpen(false);
+                              setMobileMenuOpen(false);
+                            }}
+                          >
+                            <ShieldCheck size={20} />
+                            <span>权限管理</span>
+                            <ChevronRight size={16} />
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {authUser.mustChangePassword && (
+                      <Link
+                        href="/change-password"
+                        className="mobile-more-item"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        <KeyRound size={20} />
+                        <span>修改初始密码</span>
+                        <ChevronRight size={16} />
+                      </Link>
+                    )}
+
+                    <button
+                      type="button"
+                      className="mobile-more-logout"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        void handleLogout();
+                      }}
+                    >
+                      <LogOut size={18} />
+                      退出登录
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href="/login"
+                      className="mobile-more-login"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <LogIn size={18} />
+                      登录管理账号
+                    </Link>
+
+                    <p className="mobile-more-hint">公会成员无需登录即可报名</p>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        </dialog>
+      )}
       <main className="main">
         <div className="topline">
           <span>
@@ -966,13 +1276,18 @@ export default function Home() {
           )
         ) : screen === "library" ? (
           <>
-            <header className="hero">
+            <header className="hero library-hero">
               <div>
                 <p className="eyebrow">EQUIPMENT LIBRARY</p>
                 <h1>装备库</h1>
-                <p>通过 Albion Render API 加载装备图片。</p>
+                <p className="library-description">
+                  通过 Albion Render API 加载装备图片。
+                </p>
               </div>
-              <button onClick={() => setScreen("room")} className="button">
+              <button
+                onClick={() => setScreen("room")}
+                className="button library-return"
+              >
                 <ArrowLeft size={16} /> 返回作战室
               </button>
             </header>
@@ -990,12 +1305,20 @@ export default function Home() {
                 />
               </div>
 
-              <div className="library-filters">
+              <div
+                className={`library-filters ${
+                  libraryCategory === "weapon" || libraryIsArmor
+                    ? "has-subcategory"
+                    : ""
+                }`}
+              >
                 <select
+                  className="library-category"
                   value={libraryCategory}
                   onChange={(e) => {
                     setLibraryCategory(e.target.value as Category | "all");
                     setLibraryWeapon("all");
+                    setLibraryMaterial("all");
                     setLibraryPage(1);
                   }}
                 >
@@ -1021,6 +1344,25 @@ export default function Home() {
                     {weaponFamilies.map((family) => (
                       <option key={family} value={family}>
                         {family}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                {libraryIsArmor && (
+                  <select
+                    value={libraryMaterial}
+                    aria-label="防具材质"
+                    onChange={(e) => {
+                      setLibraryMaterial(e.target.value);
+                      setLibraryPage(1);
+                    }}
+                  >
+                    <option value="all">全部材质</option>
+
+                    {armorMaterials.map((material) => (
+                      <option key={material.id} value={material.id}>
+                        {material.label}
                       </option>
                     ))}
                   </select>
@@ -1059,11 +1401,14 @@ export default function Home() {
                 </select>
 
                 <button
-                  className="button"
+                  className={`button library-reset ${
+                    !hasLibraryFilters ? "library-reset-idle" : ""
+                  }`}
                   onClick={() => {
                     setQuery("");
                     setLibraryCategory("all");
                     setLibraryWeapon("all");
+                    setLibraryMaterial("all");
                     setLibraryTier("all");
                     setLibraryEnchant("all");
                     setLibraryPage(1);
@@ -1074,8 +1419,12 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="library-result">
-              共找到 {filteredItems.length} 件装备记录
+            <div className="library-result" ref={libraryResultRef}>
+              <span>共找到 {filteredItems.length} 件装备</span>
+
+              <span className="library-mobile-page">
+                {libraryPage} / {totalLibraryPages} 页
+              </span>
             </div>
 
             <div className="catalog">
@@ -1112,7 +1461,7 @@ export default function Home() {
               <button
                 className="button"
                 disabled={libraryPage === 1}
-                onClick={() => setLibraryPage(1)}
+                onClick={() => goToLibraryPage(1)}
               >
                 首页
               </button>
@@ -1120,7 +1469,7 @@ export default function Home() {
               <button
                 className="button"
                 disabled={libraryPage === 1}
-                onClick={() => setLibraryPage((p) => p - 1)}
+                onClick={() => goToLibraryPage(libraryPage - 1)}
               >
                 上一页
               </button>
@@ -1132,7 +1481,7 @@ export default function Home() {
               <button
                 className="button"
                 disabled={libraryPage >= totalLibraryPages}
-                onClick={() => setLibraryPage((p) => p + 1)}
+                onClick={() => goToLibraryPage(libraryPage + 1)}
               >
                 下一页
               </button>
@@ -1140,15 +1489,15 @@ export default function Home() {
               <button
                 className="button"
                 disabled={libraryPage >= totalLibraryPages}
-                onClick={() => setLibraryPage(totalLibraryPages)}
+                onClick={() => goToLibraryPage(totalLibraryPages)}
               >
                 末页
               </button>
             </div>
           </>
         ) : !ready ? (
-          <div className="empty-detail">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-gray-700 border-t-amber-400" />
+          <div className="room-loading" role="status">
+            <div className="room-loading-spinner" aria-hidden="true" />
 
             <h2>正在读取作战室数据</h2>
 
@@ -1573,7 +1922,33 @@ export default function Home() {
                   </button>
                 )}
               </section>
-              <aside className="detail">
+              <aside
+                className={
+                  mobileDetailOpen ? "detail mobile-detail-open" : "detail"
+                }
+                aria-label="配装详情"
+              >
+                <div className="mobile-detail-topbar">
+                  <button
+                    type="button"
+                    className="mobile-back-button"
+                    aria-label="返回队伍"
+                    onClick={() => setMobileDetailOpen(false)}
+                  >
+                    <ArrowLeft size={23} />
+                  </button>
+
+                  <div>
+                    <strong>配装详情</strong>
+                    <small>{party.name}</small>
+                  </div>
+                </div>
+
+                {notice && (
+                  <div className="mobile-detail-feedback" role="status">
+                    {notice}
+                  </div>
+                )}
                 {slot ? (
                   <>
                     <div className="panel-heading">
@@ -1926,6 +2301,54 @@ export default function Home() {
           </>
         )}
       </main>
+
+      <nav className="mobile-bottom-nav" aria-label="手机导航">
+        <button
+          type="button"
+          className={
+            screen === "room" ? "mobile-app-tab active" : "mobile-app-tab"
+          }
+          onClick={() => {
+            setScreen("room");
+            setMobileMenuOpen(false);
+            setMobileDetailOpen(false);
+          }}
+          aria-current={screen === "room" ? "page" : undefined}
+        >
+          <Swords size={23} />
+          <span>作战室</span>
+        </button>
+
+        <button
+          type="button"
+          className={
+            screen === "library" ? "mobile-app-tab active" : "mobile-app-tab"
+          }
+          onClick={() => {
+            setScreen("library");
+            setMobileMenuOpen(false);
+            setMobileDetailOpen(false);
+          }}
+          aria-current={screen === "library" ? "page" : undefined}
+        >
+          <Layers size={23} />
+          <span>装备库</span>
+        </button>
+
+        <button
+          type="button"
+          className={
+            mobileMenuOpen || screen === "accounts" || screen === "permissions"
+              ? "mobile-app-tab active"
+              : "mobile-app-tab"
+          }
+          aria-expanded={mobileMenuOpen}
+          onClick={() => setMobileMenuOpen(true)}
+        >
+          <Menu size={23} />
+          <span>更多</span>
+        </button>
+      </nav>
     </div>
   );
 }
