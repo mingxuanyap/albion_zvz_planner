@@ -3644,3 +3644,324 @@ footer {
     font-size: 13px;
     font-weight: 500;
 }
+
+/* =========================================
+   Lucky Wheel
+========================================= */
+
+.wheel-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: stretch;
+}
+
+.wheel-panel {
+    min-width: 0;
+    padding: 24px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.wheel-draw,
+.wheel-entries {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.wheel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.wheel-heading h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.wheel-heading>span,
+.wheel-muted {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* Wheel Disc */
+
+.wheel-stage {
+    position: relative;
+    width: min(100%, 440px);
+    aspect-ratio: 1;
+    margin: 16px auto 8px;
+}
+
+.wheel-disc {
+    position: absolute;
+    inset: 0;
+    border: 4px solid var(--gold);
+    border-radius: 50%;
+    overflow: hidden;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+
+    transition-property: transform;
+    transition-timing-function: cubic-bezier(0.12, 0.65, 0.15, 1);
+}
+
+.wheel-pointer {
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+
+    width: 0;
+    height: 0;
+
+    border-left: 13px solid transparent;
+    border-right: 13px solid transparent;
+    border-top: 26px solid var(--gold);
+
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5));
+}
+
+.wheel-hub {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+
+    display: grid;
+    place-items: center;
+
+    width: 15%;
+    aspect-ratio: 1;
+
+    background: #191d21;
+    border: 2px solid var(--gold);
+    border-radius: 50%;
+
+    color: var(--gold);
+    font-size: 18px;
+    font-weight: 700;
+}
+
+/* Player Labels */
+
+.wheel-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 47%;
+    padding-left: 24%;
+    padding-right: 10px;
+
+    transform-origin: left center;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.wheel-label span {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+
+    color: #f2f3f5;
+    font-weight: 600;
+}
+
+/* Controls */
+
+.wheel-spin {
+    width: 100%;
+    min-height: 48px;
+    font-weight: 600;
+}
+
+.lucky-wheel button:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+}
+
+.wheel-entries textarea {
+    flex: 1;
+    width: 100%;
+    min-height: 240px;
+    padding: 14px;
+    resize: vertical;
+
+    background: #11161b;
+    color: var(--text);
+    border: 1px solid #343d45;
+    border-radius: 7px;
+
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.wheel-entries textarea:focus {
+    outline: none;
+    border-color: var(--gold);
+}
+
+.wheel-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.wheel-option input[type="checkbox"] {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--gold);
+}
+
+.wheel-clear {
+    color: #e59a92;
+    border-color: #66413e;
+}
+
+/* Result */
+
+.wheel-result {
+    min-height: 70px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+
+    padding: 12px;
+    background: #11161b;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    color: var(--muted);
+    text-align: center;
+}
+
+.wheel-result strong {
+    color: var(--gold);
+    font-size: 24px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+/* History */
+
+.wheel-history {
+    margin-top: 18px;
+}
+
+.wheel-history ol {
+    display: grid;
+    gap: 8px;
+    margin-top: 16px;
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.wheel-history li {
+    padding: 10px 12px;
+    background: #22292f;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+}
+
+.wheel-history p {
+    margin-top: 12px;
+}
+
+/* Responsive */
+
+@media (max-width: 1050px) {
+    .wheel-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 767px) {
+    .wheel-layout {
+        gap: 12px;
+    }
+
+    .wheel-panel {
+        padding: 16px;
+        border-radius: 12px;
+    }
+
+    .wheel-stage {
+        max-width: 360px;
+    }
+
+    .wheel-entries textarea {
+        min-height: 180px;
+        font-size: 16px;
+    }
+
+    .wheel-history {
+        margin-top: 12px;
+    }
+
+    .wheel-result strong {
+        font-size: 20px;
+    }
+
+    .wheel-spin {
+        min-height: 48px;
+    }
+}
+
+/* Wheel Entry Actions */
+
+.wheel-entry-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.wheel-entry-actions>button {
+    min-width: 0;
+    min-height: 44px;
+    width: 100%;
+    white-space: normal;
+}
+
+.wheel-entry-actions .wheel-clear {
+    background: #322426;
+    border-color: #66413e;
+    color: #e59a92;
+}
+
+.wheel-entry-options {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+@media (max-width: 767px) {
+    .wheel-entry-actions {
+        gap: 8px;
+    }
+
+    .wheel-entry-actions>button {
+        padding: 10px 6px;
+        font-size: 12px;
+    }
+
+    .wheel-entry-options {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
+    }
+}

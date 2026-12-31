@@ -1,4 +1,6 @@
 "use client";
+import LuckyWheel from "@/app/components/LuckyWheel";
+import { Dices } from "lucide-react";
 import AccountManagement from "@/app/components/AccountManagement";
 import PermissionManagement from "@/app/components/PermissionManagement";
 import { Users, ShieldCheck } from "lucide-react";
@@ -201,7 +203,7 @@ export default function Home() {
     [slotId, setSlotId] = useState(""),
     [view, setView] = useState<"cards" | "list">("cards"),
     [screen, setScreen] = useState<
-      "room" | "library" | "accounts" | "permissions"
+      "room" | "library" | "wheel" | "accounts" | "permissions"
     >("room"),
     [ready, setReady] = useState(false);
   const [name, setName] = useState(""),
@@ -1022,6 +1024,7 @@ export default function Home() {
                 {
                   room: "ZvZ 作战室",
                   library: "装备库",
+                  wheel: "随机轮盘",
                   accounts: "账号管理",
                   permissions: "权限管理",
                 }[screen]
@@ -1067,6 +1070,13 @@ export default function Home() {
           >
             <Layers />
             装备库
+          </button>
+          <button
+            className={screen === "wheel" ? "nav active" : "nav"}
+            onClick={() => setScreen("wheel")}
+          >
+            <Dices size={19} />
+            随机轮盘
           </button>
           {(can("accounts.view") || can("permissions.view")) && (
             <div className="nav-caption mt-6">系统管理</div>
@@ -1121,6 +1131,26 @@ export default function Home() {
                 aria-label="关闭菜单"
               >
                 <X size={22} />
+              </button>
+            </div>
+
+            <div className="mobile-more-group">
+              <div className="mobile-more-label">公会工具</div>
+
+              <button
+                type="button"
+                className={`mobile-more-item ${
+                  screen === "wheel" ? "active" : ""
+                }`}
+                onClick={() => {
+                  setScreen("wheel");
+                  setMobileDetailOpen(false);
+                  setMobileMenuOpen(false);
+                }}
+              >
+                <Dices size={20} />
+                <span>随机轮盘</span>
+                <ChevronRight size={16} />
               </button>
             </div>
 
@@ -1249,6 +1279,7 @@ export default function Home() {
               {
                 room: "ZvZ 作战室",
                 library: "装备库",
+                wheel: "随机轮盘",
                 accounts: "账号管理",
                 permissions: "权限管理",
               }[screen]
@@ -1352,11 +1383,16 @@ export default function Home() {
           ) : (
             <div className="admin-readonly">没有访问权限</div>
           )
+        ) : screen === "wheel" ? (
+          <LuckyWheel
+            registeredPlayers={room.parties.flatMap((party) =>
+              party.slots.map((slot) => slot.player).filter(Boolean),
+            )}
+          />
         ) : screen === "library" ? (
           <>
             <header className="hero library-hero">
               <div>
-                <p className="eyebrow">EQUIPMENT LIBRARY</p>
                 <h1>装备库</h1>
                 <p className="library-description">通过 Albion 加载装备图片</p>
               </div>
@@ -2429,7 +2465,10 @@ export default function Home() {
         <button
           type="button"
           className={
-            mobileMenuOpen || screen === "accounts" || screen === "permissions"
+            mobileMenuOpen ||
+            screen === "accounts" ||
+            screen === "permissions" ||
+            screen === "wheel"
               ? "mobile-app-tab active"
               : "mobile-app-tab"
           }
