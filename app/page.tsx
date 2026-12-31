@@ -1053,7 +1053,7 @@ export default function Home() {
           </div>
         </div>
         <div className="sidebar-menu">
-          <div className="nav-caption">GUILD WORKSPACE</div>
+          <div className="nav-caption">公会工作台</div>
           <button
             className={screen === "room" ? "nav active" : "nav"}
             onClick={() => setScreen("room")}
@@ -1069,7 +1069,7 @@ export default function Home() {
             装备库
           </button>
           {(can("accounts.view") || can("permissions.view")) && (
-            <div className="nav-caption mt-6">SYSTEM MANAGEMENT</div>
+            <div className="nav-caption mt-6">系统管理</div>
           )}
 
           {can("accounts.view") && (

@@ -30,7 +30,7 @@ export async function GET() {
       return NextResponse.json(
         {
           status: false,
-          message: "No event found",
+          message: "未找到活动",
           data: null,
         },
         { status: 404 },
@@ -40,7 +40,7 @@ export async function GET() {
     return NextResponse.json(
       {
         status: true,
-        message: "Success",
+        message: "获取成功",
         data,
       },
       {
@@ -57,7 +57,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     if (!isSameOrigin(request)) {
-      throw new AdminError(403, "Forbidden");
+      throw new AdminError(403, "禁止访问");
     }
 
     const body = await request.json().catch(() => null);
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
     if (!parsed.success) {
       throw new AdminError(
         422,
-        parsed.error.issues[0]?.message || "Invalid request",
+        parsed.error.issues[0]?.message || "无效的请求",
       );
     }
 
@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
         });
 
         if (!event) {
-          throw new AdminError(404, "Event not found");
+          throw new AdminError(404, "活动不存在");
         }
 
         async function getParty(partyId: string) {
@@ -110,7 +110,7 @@ export async function POST(request: NextRequest) {
           });
 
           if (!party) {
-            throw new AdminError(404, "Party not found");
+            throw new AdminError(404, "队伍不存在");
           }
 
           return party;
@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
           });
 
           if (!slot) {
-            throw new AdminError(404, "Slot not found");
+            throw new AdminError(404, "队伍位置不存在");
           }
 
           return slot;
@@ -159,13 +159,14 @@ export async function POST(request: NextRequest) {
         }
 
         switch (command.action) {
+          // 修改活动资料
           case "event.update": {
             let date: Date;
 
             try {
               date = parseEventDate(command.date);
             } catch {
-              throw new AdminError(422, "Invalid event date");
+              throw new AdminError(422, "无效的活动日期");
             }
 
             await tx.event.update({
@@ -180,6 +181,7 @@ export async function POST(request: NextRequest) {
             break;
           }
 
+          // 开放或关闭报名
           case "event.registration": {
             await tx.event.update({
               where: { id: eventId },
@@ -191,6 +193,7 @@ export async function POST(request: NextRequest) {
             break;
           }
 
+          // 清空全部报名玩家
           case "event.clearPlayers": {
             await tx.partySlot.updateMany({
               where: {
@@ -206,6 +209,7 @@ export async function POST(request: NextRequest) {
             break;
           }
 
+          // 创建队伍
           case "party.create": {
             const next = await nextParty();
 
@@ -229,6 +233,7 @@ export async function POST(request: NextRequest) {
             break;
           }
 
+          // 复制队伍及配装
           case "party.copy": {
             const source = await getParty(command.partyId);
             const next = await nextParty();
@@ -263,6 +268,7 @@ export async function POST(request: NextRequest) {
             break;
           }
 
+          // 修改队伍资料
           case "party.update": {
             const party = await getParty(command.partyId);
 
@@ -276,6 +282,7 @@ export async function POST(request: NextRequest) {
             break;
           }
 
+          // 删除队伍
           case "party.delete": {
             const party = await getParty(command.partyId);
 
@@ -294,6 +301,7 @@ export async function POST(request: NextRequest) {
             break;
           }
 
+          // 新增队伍位置
           case "slot.create": {
             const party = await getParty(command.partyId);
 
@@ -316,6 +324,7 @@ export async function POST(request: NextRequest) {
             break;
           }
 
+          // 删除队伍位置
           case "slot.delete": {
             const slot = await getSlot(command.slotId);
 
@@ -326,6 +335,7 @@ export async function POST(request: NextRequest) {
             break;
           }
 
+          // 修改位置职业
           case "slot.role": {
             const slot = await getSlot(command.slotId);
 
@@ -339,6 +349,7 @@ export async function POST(request: NextRequest) {
             break;
           }
 
+          // 调整队伍位置顺序
           case "slot.reorder": {
             const party = await getParty(command.partyId);
 
@@ -379,6 +390,7 @@ export async function POST(request: NextRequest) {
             break;
           }
 
+          // 保存位置配装
           case "slot.gear": {
             const slot = await getSlot(command.slotId);
 
@@ -401,7 +413,7 @@ export async function POST(request: NextRequest) {
               );
 
               if (!validItem) {
-                throw new AdminError(422, `Invalid equipment: ${item.id}`);
+                throw new AdminError(422, `无效的装备：${item.id}`);
               }
 
               return [
@@ -431,6 +443,7 @@ export async function POST(request: NextRequest) {
             break;
           }
 
+          // 玩家报名
           case "claim": {
             if (!event.registrationOpen) {
               throw new AdminError(403, "报名已经关闭");
@@ -476,6 +489,7 @@ export async function POST(request: NextRequest) {
             break;
           }
 
+          // 释放已报名位置
           case "release": {
             if (!event.registrationOpen) {
               await requirePermission(request, "slots.clear_player", tx);
@@ -514,7 +528,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         status: true,
-        message: "Success",
+        message: "操作成功",
         data: result,
       },
       {

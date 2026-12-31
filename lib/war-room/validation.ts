@@ -92,7 +92,7 @@ export function formatEventDate(date: Date) {
 
 export function parseEventDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) {
-    throw new Error("Invalid event date format");
+    throw new Error("活动日期格式不正确");
   }
 
   const date = new Date(`${value}+08:00`);
@@ -101,7 +101,7 @@ export function parseEventDate(value: string) {
     Number.isNaN(date.getTime()) ||
     formatEventDate(date) !== value
   ) {
-    throw new Error("Invalid event date");
+    throw new Error("无效的活动日期");
   }
 
   return date;

@@ -128,12 +128,13 @@ export default function AuthForm({ mode }: Props) {
           <form onSubmit={handleSubmit} className="space-y-5">
             {isLogin && (
               <label className="block space-y-2">
-                <span>Email Address</span>
+                <span>电子邮箱</span>
+
                 <input
                   className={inputClass}
                   type="email"
                   name="email"
-                  placeholder="Enter your email"
+                  placeholder="请输入电子邮箱"
                   autoComplete="username"
                   required
                 />
@@ -141,21 +142,21 @@ export default function AuthForm({ mode }: Props) {
             )}
 
             <label className="block space-y-2">
-              <span>{isLogin ? "Password" : "Current Password"}</span>
+              <span>{isLogin ? "密码" : "当前密码"}</span>
 
               <div className="relative">
                 <input
                   className={`${inputClass} pr-12`}
                   name="password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="Enter your password"
+                  placeholder={isLogin ? "请输入密码" : "请输入当前密码"}
                   autoComplete="current-password"
                   required
                 />
 
                 <button
                   type="button"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={showPassword ? "隐藏密码" : "显示密码"}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8c9aa5]"
                 >
@@ -167,13 +168,14 @@ export default function AuthForm({ mode }: Props) {
             {!isLogin && (
               <>
                 <label className="block space-y-2">
-                  <span>New Password</span>
+                  <span>新密码</span>
+
                   <input
                     className={inputClass}
                     type={showPassword ? "text" : "password"}
                     name="newPassword"
                     autoComplete="new-password"
-                    placeholder="至少 15 个字符"
+                    placeholder="请输入新密码（至少 15 个字符）"
                     minLength={15}
                     maxLength={256}
                     required
@@ -181,12 +183,14 @@ export default function AuthForm({ mode }: Props) {
                 </label>
 
                 <label className="block space-y-2">
-                  <span>Confirm Password</span>
+                  <span>确认新密码</span>
+
                   <input
                     className={inputClass}
                     type={showPassword ? "text" : "password"}
                     name="confirmPassword"
                     autoComplete="new-password"
+                    placeholder="请再次输入新密码"
                     required
                   />
                 </label>
@@ -210,10 +214,12 @@ export default function AuthForm({ mode }: Props) {
               {loading && <LoaderCircle size={18} className="animate-spin" />}
 
               {loading
-                ? "Processing..."
+                ? isLogin
+                  ? "正在登录..."
+                  : "正在修改密码..."
                 : isLogin
-                  ? "Sign In"
-                  : "Change Password"}
+                  ? "登录"
+                  : "确认修改密码"}
             </button>
           </form>
 

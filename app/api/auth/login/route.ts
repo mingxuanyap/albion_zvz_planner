@@ -15,7 +15,7 @@ export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) {
     return NextResponse.json(
-      { status: false, message: "Forbidden" },
+      { status: false, message: "禁止访问" },
       { status: 403 },
     );
   }
@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
 
     if (typeof body?.email !== "string" || typeof body?.password !== "string") {
       return NextResponse.json(
-        { status: false, message: "Email and password are required" },
+        { status: false, message: "请输入电子邮箱和密码" },
         { status: 422 },
       );
     }
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
 
     if (!email || !password || email.length > 254 || password.length > 256) {
       return NextResponse.json(
-        { status: false, message: "Invalid login information" },
+        { status: false, message: "无效的登录信息" },
         { status: 422 },
       );
     }
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           status: false,
-          message: "Too many login attempts. Please try again later.",
+          message: "登录尝试次数过多，请稍后再试",
         },
         { status: 429 },
       );
@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           status: false,
-          message: "Invalid email or password",
+          message: "电子邮箱或密码不正确",
         },
         { status: 401 },
       );
@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
 
     if (!result) {
       return NextResponse.json(
-        { status: false, message: "Please login again" },
+        { status: false, message: "请重新登录" },
         { status: 401 },
       );
     }
@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
     const response = NextResponse.json(
       {
         status: true,
-        message: "Login successful",
+        message: "登录成功",
         data: {
           id: user.id,
           email: user.email,
@@ -137,12 +137,12 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error) {
-    console.error("Login failed:", error);
+    console.error("登录失败：", error);
 
     return NextResponse.json(
       {
         status: false,
-        message: "Unable to login",
+        message: "登录失败，请稍后重试",
       },
       { status: 500 },
     );

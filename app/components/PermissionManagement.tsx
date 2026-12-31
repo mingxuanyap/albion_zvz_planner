@@ -17,6 +17,12 @@ type Props = {
   actorPermissions: string[];
 };
 
+const ROLE_LABELS: Record<string, string> = {
+  tech: "超级管理员",
+  master: "公会会长",
+  staff: "公会管理员",
+};
+
 const MODULE_LABELS: Record<string, string> = {
   events: "活动管理",
   parties: "队伍管理",
@@ -30,9 +36,11 @@ const SPECIAL_LABELS: Record<string, string> = {
   "events.manage_registration": "开放 / 关闭报名",
   "events.clear_players": "一键清空全部报名",
   "slots.clear_player": "释放已报名位置",
+  "slots.move": "移动队伍位置",
 };
 
 const ACTIONS = ["view", "create", "update", "delete"];
+
 const ACTION_LABELS: Record<string, string> = {
   view: "查看",
   create: "创建",
@@ -81,7 +89,7 @@ export default function PermissionManagement({
         setAccounts([]);
         setGroups({});
         setSelectedId("");
-        setError(result.message);
+        setError(result.message || "加载权限失败");
         return;
       }
 
@@ -151,7 +159,7 @@ export default function PermissionManagement({
       const result = await response.json();
 
       if (!response.ok || !result.status) {
-        setError(result.message);
+        setError(result.message || "保存权限失败");
         return;
       }
 
@@ -198,6 +206,7 @@ export default function PermissionManagement({
         </div>
       )}
 
+      {/* 选择账号 */}
       <div className="admin-card p-5 mb-5">
         <label className="text-sm text-[#8c9aa5]">选择账号</label>
 
@@ -223,15 +232,16 @@ export default function PermissionManagement({
 
             <div className="flex-1">
               <strong>{selected.name}</strong>
+
               <div className="text-xs text-[#8c9aa5]">{selected.email}</div>
             </div>
 
             <span className={`admin-role ${selected.role}`}>
-              {selected.role.toUpperCase()}
+              {ROLE_LABELS[selected.role] || selected.role}
             </span>
 
             <span className="text-[#d7b773]">
-              {draft.length} / {allPermissions.length} Permissions
+              {draft.length} / {allPermissions.length} 项权限
             </span>
           </div>
         )}
@@ -250,14 +260,15 @@ export default function PermissionManagement({
           {!editable && (
             <div className="admin-readonly mb-4">
               {selected.role === "tech"
-                ? "TECH 拥有系统全部权限，不可修改。"
+                ? "超级管理员拥有系统全部权限，不可修改。"
                 : "当前账号权限仅供查看。"}
             </div>
           )}
 
+          {/* 模块权限 */}
           <div className="admin-card">
             <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <h2 className="font-semibold">Module Permissions</h2>
+              <h2 className="font-semibold">模块权限</h2>
 
               {editable && (
                 <div className="flex gap-2">
@@ -280,13 +291,15 @@ export default function PermissionManagement({
               )}
             </div>
 
+            {/* 电脑版权限列表 */}
             <div className="overflow-x-auto admin-desktop-only">
               <table className="admin-table permission-table">
                 <thead>
                   <tr>
-                    <th>Module</th>
+                    <th>功能模块</th>
+
                     {ACTIONS.map((action) => (
-                      <th key={action}>{action.toUpperCase()}</th>
+                      <th key={action}>{ACTION_LABELS[action] || action}</th>
                     ))}
                   </tr>
                 </thead>
@@ -308,7 +321,7 @@ export default function PermissionManagement({
                             {permissions.includes(permission) ? (
                               <input
                                 type="checkbox"
-                                aria-label={permission}
+                                aria-label={`${MODULE_LABELS[module] || module}：${ACTION_LABELS[action] || action}`}
                                 checked={draft.includes(permission)}
                                 disabled={
                                   !editable || !canGrant(permission) || saving
@@ -326,6 +339,8 @@ export default function PermissionManagement({
                 </tbody>
               </table>
             </div>
+
+            {/* 手机版权限列表 */}
             <div className="admin-mobile-only admin-mobile-permission-list">
               {Object.entries(groups).map(([module, permissions]) => {
                 const enabledCount = permissions.filter((permission) =>
@@ -342,6 +357,7 @@ export default function PermissionManagement({
 
                       <div className="admin-permission-group-title">
                         <strong>{MODULE_LABELS[module] || module}</strong>
+
                         <small>{module}</small>
                       </div>
 
@@ -391,8 +407,9 @@ export default function PermissionManagement({
             </div>
           </div>
 
+          {/* 特殊权限 */}
           <div className="admin-card mt-5 p-5 admin-desktop-only">
-            <h2 className="mb-4 font-semibold">Special Permissions</h2>
+            <h2 className="mb-4 font-semibold">特殊权限</h2>
 
             <div className="space-y-4">
               {allPermissions
@@ -420,6 +437,7 @@ export default function PermissionManagement({
             </div>
           </div>
 
+          {/* 权限保存操作 */}
           {editable && (
             <div className="mt-5 flex flex-wrap items-center justify-end gap-3 admin-permission-savebar">
               {dirty && (
@@ -443,7 +461,7 @@ export default function PermissionManagement({
                 onClick={savePermissions}
               >
                 <Check size={17} />
-                {saving ? "Saving..." : "保存全部权限"}
+                {saving ? "正在保存..." : "保存全部权限"}
               </button>
             </div>
           )}

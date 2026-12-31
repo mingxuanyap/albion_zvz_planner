@@ -3598,8 +3598,8 @@ footer {
     }
 }
 
-/* Equipment Library Select Arrow */
-.library-filters>select {
+/* Global Select Arrow */
+.shell select {
     appearance: none;
     -webkit-appearance: none;
 

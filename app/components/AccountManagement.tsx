@@ -46,7 +46,7 @@ export default function AccountManagement({ actorRole }: Props) {
       if (!response.ok || !result.status) {
         setAccounts([]);
         setCanCreate(false);
-        setError(result.message || "Unable to load accounts");
+        setError(result.message || "无法加载账号列表");
         return;
       }
 
@@ -215,16 +215,19 @@ export default function AccountManagement({ actorRole }: Props) {
           <span>全部账号</span>
           <strong>{accounts.length}</strong>
         </div>
+
         <div>
-          <span>Active</span>
+          <span>已启用</span>
           <strong>{accounts.filter((a) => a.isActive).length}</strong>
         </div>
+
         <div>
-          <span>Inactive</span>
+          <span>已停用</span>
           <strong>{accounts.filter((a) => !a.isActive).length}</strong>
         </div>
+
         <div>
-          <span>Staff</span>
+          <span>公会管理员</span>
           <strong>{accounts.filter((a) => a.role === "staff").length}</strong>
         </div>
       </div>
@@ -245,10 +248,11 @@ export default function AccountManagement({ actorRole }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-3 p-4 admin-account-toolbar">
           <div className="flex items-center gap-2 admin-account-search">
             <Search size={17} />
+
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="搜索账号 / Email"
+              placeholder="搜索账号 / 电子邮箱"
               className={inputClass}
             />
           </div>
@@ -258,15 +262,16 @@ export default function AccountManagement({ actorRole }: Props) {
           </span>
         </div>
 
+        {/* 电脑版账号列表 */}
         <div className="overflow-x-auto admin-desktop-only">
           <table className="admin-table">
             <thead>
               <tr>
-                <th>Account</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Last Login</th>
-                <th>Actions</th>
+                <th>账号</th>
+                <th>角色</th>
+                <th>状态</th>
+                <th>最后登录</th>
+                <th>操作</th>
               </tr>
             </thead>
 
@@ -281,6 +286,7 @@ export default function AccountManagement({ actorRole }: Props) {
 
                       <div>
                         <strong>{account.name}</strong>
+
                         <div className="text-xs text-[#8c9aa5]">
                           {account.email}
                         </div>
@@ -291,10 +297,10 @@ export default function AccountManagement({ actorRole }: Props) {
                   <td>
                     <span className={`admin-role ${account.role}`}>
                       {account.role === "tech"
-                        ? "Super Admin"
+                        ? "超级管理员"
                         : account.role === "master"
-                          ? "Guild Master"
-                          : "Staff"}
+                          ? "公会会长"
+                          : "公会管理员"}
                     </span>
                   </td>
 
@@ -306,13 +312,13 @@ export default function AccountManagement({ actorRole }: Props) {
                           : "admin-status inactive"
                       }
                     >
-                      {account.isActive ? "Active" : "Inactive"}
+                      {account.isActive ? "已启用" : "已停用"}
                     </span>
                   </td>
 
                   <td className="text-[#8c9aa5]">
                     {account.lastLoginAt
-                      ? new Date(account.lastLoginAt).toLocaleString("en-MY")
+                      ? new Date(account.lastLoginAt).toLocaleString("zh-MY")
                       : "未登录"}
                   </td>
 
@@ -370,6 +376,8 @@ export default function AccountManagement({ actorRole }: Props) {
             <div className="p-8 text-center text-[#8c9aa5]">没有找到账号</div>
           )}
         </div>
+
+        {/* 手机版账号列表 */}
         <div className="admin-mobile-only admin-mobile-account-list">
           {loading ? (
             <div className="admin-mobile-empty">正在加载账号...</div>
@@ -378,7 +386,7 @@ export default function AccountManagement({ actorRole }: Props) {
           ) : (
             filteredAccounts.map((account) => (
               <article key={account.id} className="admin-mobile-account-card">
-                {/* Account Profile */}
+                {/* 账号资料 */}
                 <div className="admin-mobile-account-header">
                   <div className="avatar">
                     {account.name.slice(0, 2).toUpperCase()}
@@ -394,18 +402,18 @@ export default function AccountManagement({ actorRole }: Props) {
                       account.isActive ? "active" : "inactive"
                     }`}
                   >
-                    {account.isActive ? "Active" : "Inactive"}
+                    {account.isActive ? "已启用" : "已停用"}
                   </span>
                 </div>
 
-                {/* Role */}
+                {/* 账号角色 */}
                 <div className="admin-mobile-account-meta">
                   <span className={`admin-role ${account.role}`}>
                     {account.role === "tech"
-                      ? "Super Admin"
+                      ? "超级管理员"
                       : account.role === "master"
-                        ? "Guild Master"
-                        : "Staff"}
+                        ? "公会会长"
+                        : "公会管理员"}
                   </span>
 
                   {account.mustChangePassword && (
@@ -415,18 +423,18 @@ export default function AccountManagement({ actorRole }: Props) {
                   )}
                 </div>
 
-                {/* Last Login */}
+                {/* 最后登录时间 */}
                 <div className="admin-mobile-last-login">
                   <span>最后登录</span>
 
                   <strong>
                     {account.lastLoginAt
-                      ? new Date(account.lastLoginAt).toLocaleString("en-MY")
+                      ? new Date(account.lastLoginAt).toLocaleString("zh-MY")
                       : "未登录"}
                   </strong>
                 </div>
 
-                {/* Account Actions */}
+                {/* 账号操作 */}
                 <div className="admin-mobile-account-actions">
                   {account.canEdit && (
                     <>
@@ -467,8 +475,9 @@ export default function AccountManagement({ actorRole }: Props) {
                   {!account.canEdit && !account.canDelete && (
                     <div className="admin-mobile-readonly">
                       <Lock size={15} />
+
                       {account.role === "tech"
-                        ? "受保护的开发者账号"
+                        ? "受保护的超级管理员账号"
                         : "当前账号仅供查看"}
                     </div>
                   )}
@@ -479,6 +488,7 @@ export default function AccountManagement({ actorRole }: Props) {
         </div>
       </div>
 
+      {/* 账号管理弹窗 */}
       {mode && (
         <div className="admin-modal-overlay">
           <section
@@ -520,36 +530,36 @@ export default function AccountManagement({ actorRole }: Props) {
               {mode !== "reset" && (
                 <>
                   <label>
-                    Account Name
+                    账号名称
                     <input
                       name="name"
                       defaultValue={selected?.name || ""}
-                      placeholder="输入账号名称"
+                      placeholder="请输入账号名称"
                       required
                     />
                   </label>
 
                   <label>
-                    Email Address
+                    电子邮箱
                     <input
                       type="email"
                       name="email"
                       defaultValue={selected?.email || ""}
-                      placeholder="example@email.com"
+                      placeholder="请输入电子邮箱"
                       required
                     />
                   </label>
 
                   <label>
-                    Role
+                    账号角色
                     <select
                       name="role"
                       defaultValue={selected?.role || "staff"}
                     >
-                      <option value="staff">Staff</option>
+                      <option value="staff">公会管理员</option>
 
                       {actorRole === "tech" && (
-                        <option value="master">Guild Master</option>
+                        <option value="master">公会会长</option>
                       )}
                     </select>
                   </label>
@@ -558,7 +568,8 @@ export default function AccountManagement({ actorRole }: Props) {
 
               {mode !== "edit" && (
                 <label>
-                  {mode === "reset" ? "New Password" : "Temporary Password"}
+                  {mode === "reset" ? "新密码" : "临时密码"}
+
                   <input
                     type="password"
                     name="password"
@@ -573,13 +584,13 @@ export default function AccountManagement({ actorRole }: Props) {
 
               {mode === "edit" && (
                 <label>
-                  Status
+                  账号状态
                   <select
                     name="isActive"
                     defaultValue={String(selected?.isActive ?? true)}
                   >
-                    <option value="true">Active</option>
-                    <option value="false">Inactive</option>
+                    <option value="true">已启用</option>
+                    <option value="false">已停用</option>
                   </select>
                 </label>
               )}
@@ -595,7 +606,7 @@ export default function AccountManagement({ actorRole }: Props) {
                 </button>
 
                 <button type="submit" className="button gold" disabled={saving}>
-                  {saving ? "Saving..." : "保存"}
+                  {saving ? "正在保存..." : "保存"}
                 </button>
               </div>
             </form>

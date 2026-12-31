@@ -35,13 +35,13 @@ const USER_SELECT = {
 
 async function readBody(request: NextRequest) {
   if (!isSameOrigin(request)) {
-    throw new AdminError(403, "Forbidden");
+    throw new AdminError(403, "禁止访问");
   }
 
   const body = await request.json().catch(() => null);
 
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    throw new AdminError(422, "Invalid request");
+    throw new AdminError(422, "无效的请求");
   }
 
   return body as Record<string, unknown>;
@@ -53,7 +53,7 @@ function validatePassword(value: unknown) {
     Array.from(value).length < 15 ||
     value.length > 256
   ) {
-    throw new AdminError(422, "Password must contain at least 15 characters");
+    throw new AdminError(422, "密码长度必须为 15 至 256 个字符");
   }
 
   return value;
@@ -72,15 +72,15 @@ function validateProfile(body: Record<string, unknown>): {
   const role = body.role;
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-    throw new AdminError(422, "Invalid email address");
+    throw new AdminError(422, "电子邮箱格式不正确");
   }
 
   if (!name || name.length > 80) {
-    throw new AdminError(422, "Invalid account name");
+    throw new AdminError(422, "账号名称不能为空或超过 80 个字符");
   }
 
   if (role !== "master" && role !== "staff") {
-    throw new AdminError(422, "Invalid account role");
+    throw new AdminError(422, "无效的账号角色");
   }
 
   return { email, name, role };
@@ -105,7 +105,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         status: true,
-        message: "Success",
+        message: "获取成功",
 
         data: users.map((user) => {
           const manageable = canManageUser(actor, user);
@@ -155,7 +155,7 @@ export async function POST(request: NextRequest) {
         const actor = await requirePermission(request, "accounts.create", tx);
 
         if (profile.role === "master" && actor.role !== "tech") {
-          throw new AdminError(403, "Permission denied");
+          throw new AdminError(403, "权限不足");
         }
 
         return tx.user.create({
@@ -177,7 +177,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         status: true,
-        message: "Account created successfully",
+        message: "账号创建成功",
         data: user,
       },
       { status: 201 },
@@ -192,7 +192,7 @@ export async function PATCH(request: NextRequest) {
     const body = await readBody(request);
 
     if (typeof body.id !== "string") {
-      throw new AdminError(422, "Account ID is required");
+      throw new AdminError(422, "缺少账号 ID");
     }
 
     const userId = body.id;
@@ -203,7 +203,7 @@ export async function PATCH(request: NextRequest) {
       action !== "reset_password" &&
       action !== "permissions"
     ) {
-      throw new AdminError(422, "Invalid action");
+      throw new AdminError(422, "无效的操作");
     }
 
     const result = await prisma.$transaction(
@@ -220,11 +220,11 @@ export async function PATCH(request: NextRequest) {
         });
 
         if (!target) {
-          throw new AdminError(404, "Account not found");
+          throw new AdminError(404, "账号不存在");
         }
 
         if (!canManageUser(actor, target)) {
-          throw new AdminError(403, "You cannot manage this account");
+          throw new AdminError(403, "您无权管理此账号");
         }
 
         // 修改账号资料
@@ -232,11 +232,11 @@ export async function PATCH(request: NextRequest) {
           const profile = validateProfile(body);
 
           if (profile.role === "master" && actor.role !== "tech") {
-            throw new AdminError(403, "Permission denied");
+            throw new AdminError(403, "权限不足");
           }
 
           if (typeof body.isActive !== "boolean") {
-            throw new AdminError(422, "Invalid account status");
+            throw new AdminError(422, "无效的账号状态");
           }
 
           await tx.user.update({
@@ -264,7 +264,7 @@ export async function PATCH(request: NextRequest) {
         // 保存权限
         if (action === "permissions") {
           if (!Array.isArray(body.permissions)) {
-            throw new AdminError(422, "Invalid permissions");
+            throw new AdminError(422, "无效的权限参数");
           }
 
           const selected = [...new Set(body.permissions)];
@@ -276,7 +276,7 @@ export async function PATCH(request: NextRequest) {
           );
 
           if (!valid) {
-            throw new AdminError(422, "Unknown permission");
+            throw new AdminError(422, "存在未知的权限项目");
           }
 
           const allowed = selected.every((permission) =>
@@ -286,7 +286,7 @@ export async function PATCH(request: NextRequest) {
           if (!allowed) {
             throw new AdminError(
               403,
-              "You cannot grant permissions you do not own",
+              "您不能授予自己未拥有的权限",
             );
           }
 
@@ -322,7 +322,7 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json({
       status: true,
-      message: "Account updated successfully",
+      message: "账号更新成功",
       data: result,
     });
   } catch (error) {
@@ -335,7 +335,7 @@ export async function DELETE(request: NextRequest) {
     const body = await readBody(request);
 
     if (typeof body.id !== "string") {
-      throw new AdminError(422, "Account ID is required");
+      throw new AdminError(422, "缺少账号 ID");
     }
 
     const userId = body.id;
@@ -350,11 +350,11 @@ export async function DELETE(request: NextRequest) {
         });
 
         if (!target) {
-          throw new AdminError(404, "Account not found");
+          throw new AdminError(404, "账号不存在");
         }
 
         if (!canManageUser(actor, target)) {
-          throw new AdminError(403, "You cannot delete this account");
+          throw new AdminError(403, "您无权删除此账号");
         }
 
         await tx.user.delete({
@@ -369,7 +369,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({
       status: true,
-      message: "Account deleted successfully",
+      message: "账号删除成功",
     });
   } catch (error) {
     return adminErrorResponse(error);
