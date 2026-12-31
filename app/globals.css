@@ -3519,3 +3519,18 @@ footer {
     min-height: 46px;
   }
 }
+
+@font-face {
+  font-family: "Cinzel";
+  src: url("/fonts/Cinzel.ttf") format("truetype");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.wp-login-brand {
+  font-family: "Cinzel", Georgia, serif;
+  font-style: italic;
+  letter-spacing: 0.025em;
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.65);
+}

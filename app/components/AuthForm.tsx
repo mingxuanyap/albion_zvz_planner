@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Shield, Eye, EyeOff, ArrowLeft, LoaderCircle } from "lucide-react";
+import { Eye, EyeOff, ArrowLeft, LoaderCircle } from "lucide-react";
 
 type Props = {
   mode: "login" | "change-password";
@@ -85,30 +85,45 @@ export default function AuthForm({ mode }: Props) {
     "w-full rounded-md border border-[#343d45] bg-[#11161b] px-3 py-3 text-sm text-[#e9edf0] outline-none focus:border-[#d7b773]";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#111417] px-5 py-10">
+    <main
+      className="flex min-h-screen items-center justify-center bg-[#111417] px-5 py-10"
+      style={
+        isLogin
+          ? {
+              backgroundImage: `
+            radial-gradient(
+              ellipse at center,
+              rgba(17, 20, 23, 0.85) 0%,
+              rgba(17, 20, 23, 0.60) 45%,
+              rgba(17, 20, 23, 0.25) 100%
+            ),
+            url('/images/login-background-wide.webp')
+          `,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              backgroundRepeat: "no-repeat",
+            }
+          : undefined
+      }
+    >
       <div className="w-full max-w-[420px]">
-        <div className="mb-8 flex flex-col items-center">
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-[#78613b] bg-[#30291f] text-[#d7b773]">
-            <Shield size={30} />
-          </div>
-
-          <h1 className="text-xl font-bold tracking-[5px]">WESTERN</h1>
-
-          <span className="mt-1 text-xs tracking-[5px] text-[#d7b773]">
-            PARADISE
-          </span>
+        <div className="mb-8 flex justify-center">
+          <h1 className="wp-login-brand whitespace-nowrap text-xl font-semibold sm:text-3xl">
+            <span className="text-[#e9edf0]">WESTERN</span>{" "}
+            <span className="text-[#d7b773]">PARADISE</span>
+          </h1>
         </div>
 
         <section className="rounded-xl border border-[#30373e] bg-[#191d21] p-8 shadow-2xl">
-          <h2 className="mb-2 text-2xl font-semibold">
+          <h2 className={`text-2xl font-semibold ${isLogin ? "mb-7" : "mb-2"}`}>
             {isLogin ? "管理账号登录" : "修改密码"}
           </h2>
 
-          <p className="mb-7 text-sm text-[#8c9aa5]">
-            {isLogin
-              ? "登录后管理 ZvZ 活动、队伍及配装。"
-              : "请设置新密码后重新登录。"}
-          </p>
+          {!isLogin && (
+            <p className="mb-7 text-sm text-[#8c9aa5]">
+              请设置新密码后重新登录。
+            </p>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             {isLogin && (
