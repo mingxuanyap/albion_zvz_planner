@@ -242,6 +242,22 @@ export default function Home() {
 
   const libraryResultRef = useRef<HTMLDivElement>(null);
 
+  const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: "instant",
+    });
+
+    mainRef.current?.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: "instant",
+    });
+  }, [screen]);
+
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)");
 
@@ -1225,7 +1241,7 @@ export default function Home() {
           </div>
         </dialog>
       )}
-      <main className="main">
+      <main ref={mainRef} className="main">
         <div className="topline">
           <span>
             公会管理 <b>/</b>{" "}
@@ -1342,9 +1358,7 @@ export default function Home() {
               <div>
                 <p className="eyebrow">EQUIPMENT LIBRARY</p>
                 <h1>装备库</h1>
-                <p className="library-description">
-                  通过 Albion 加载装备图片
-                </p>
+                <p className="library-description">通过 Albion 加载装备图片</p>
               </div>
               <button
                 onClick={() => setScreen("room")}
@@ -1932,20 +1946,24 @@ export default function Home() {
                       >
                         <GearIcon item={s.gear.weapon} small />
                         <div className="slot-body">
-                          <div>
-                            {canReorderSlots && (
-                              <GripVertical
-                                size={16}
-                                className="slot-drag-handle"
-                              />
-                            )}
+                          {canReorderSlots && (
+                            <GripVertical
+                              size={16}
+                              className="slot-drag-handle"
+                            />
+                          )}
 
-                            <strong>{s.gear.weapon?.name || "未配置"}</strong>
-                            <span style={{ color: roles[s.role].color }}>
-                              {roles[s.role].label}
-                            </span>
+                          <div className="slot-text">
+                            <div className="slot-title">
+                              <strong>{s.gear.weapon?.name || "未配置"}</strong>
+
+                              <span style={{ color: roles[s.role].color }}>
+                                {roles[s.role].label}
+                              </span>
+                            </div>
+
+                            <small>{s.player || "等待团员认领"}</small>
                           </div>
-                          <small>{s.player || "等待团员报名"}</small>
                         </div>
                         {view === "list" && (
                           <div className="mini-gears">
