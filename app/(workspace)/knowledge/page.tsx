@@ -19,7 +19,6 @@ export default function KnowledgePage() {
 
     const matchesQuery = [
       article.title,
-      article.description,
       article.category,
       ...article.sections.flatMap((section) => [
         section.title,
