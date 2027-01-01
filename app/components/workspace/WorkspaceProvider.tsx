@@ -57,11 +57,18 @@ type AuthUser = {
   permissions: string[];
 };
 
-type Screen = "room" | "library" | "wheel" | "accounts" | "permissions";
+type Screen =
+  | "room"
+  | "library"
+  | "knowledge"
+  | "wheel"
+  | "accounts"
+  | "permissions";
 
 const SCREEN_PATHS: Record<Screen, string> = {
   room: "/",
   library: "/equipment",
+  knowledge: "/knowledge",
   wheel: "/wheel",
   accounts: "/accounts",
   permissions: "/permissions",
@@ -70,6 +77,7 @@ const SCREEN_PATHS: Record<Screen, string> = {
 const SCREEN_BY_PATH: Record<string, Screen | undefined> = {
   "/": "room",
   "/equipment": "library",
+  "/knowledge": "knowledge",
   "/wheel": "wheel",
   "/accounts": "accounts",
   "/permissions": "permissions",
@@ -79,15 +87,20 @@ function useWorkspaceController() {
   const router = useRouter();
   const pathname = usePathname();
 
-  const screen: Screen = SCREEN_BY_PATH[pathname ?? "/"] ?? "room";
+  const screen: Screen = pathname?.startsWith("/knowledge/")
+    ? "knowledge"
+    : (SCREEN_BY_PATH[pathname ?? "/"] ?? "room");
 
   function setScreen(next: Screen) {
-    if (next !== screen) {
-      router.push(SCREEN_PATHS[next], {
+    const targetPath = SCREEN_PATHS[next];
+
+    if (pathname !== targetPath) {
+      router.push(targetPath, {
         scroll: false,
       });
     }
   }
+
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -236,7 +249,7 @@ function useWorkspaceController() {
       left: 0,
       behavior: "instant",
     });
-  }, [screen]);
+  }, [pathname]);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)");

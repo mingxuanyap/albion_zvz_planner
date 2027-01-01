@@ -14,6 +14,7 @@ import {
   ChevronRight,
   KeyRound,
   ChevronDown,
+  BookOpen,
 } from "lucide-react";
 
 import Link from "next/link";
@@ -60,6 +61,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
                 {
                   room: "ZvZ 作战室",
                   library: "装备库",
+                  knowledge: "ZvZ 知识库",
                   wheel: "随机轮盘",
                   accounts: "账号管理",
                   permissions: "权限管理",
@@ -106,6 +108,14 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
           >
             <Layers />
             装备库
+          </button>
+          <button
+            type="button"
+            className={screen === "knowledge" ? "nav active" : "nav"}
+            onClick={() => setScreen("knowledge")}
+          >
+            <BookOpen size={19} />
+            ZvZ 知识库
           </button>
           <button
             className={screen === "wheel" ? "nav active" : "nav"}
@@ -204,30 +214,45 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
                   </div>
                 </div>
 
+                <div className="mobile-more-group">
+                  <div className="mobile-more-label">公会工具</div>
+
+                  <button
+                    type="button"
+                    className={`mobile-more-item ${
+                      screen === "knowledge" ? "active" : ""
+                    }`}
+                    onClick={() => {
+                      setScreen("knowledge");
+                      setMobileDetailOpen(false);
+                      setMobileMenuOpen(false);
+                    }}
+                  >
+                    <BookOpen size={20} />
+                    <span>ZvZ 知识库</span>
+                    <ChevronRight size={16} />
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`mobile-more-item ${
+                      screen === "wheel" ? "active" : ""
+                    }`}
+                    onClick={() => {
+                      setScreen("wheel");
+                      setMobileDetailOpen(false);
+                      setMobileMenuOpen(false);
+                    }}
+                  >
+                    <Dices size={20} />
+                    <span>随机轮盘</span>
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+
                 {authUser ? (
                   <>
                     {/* Management Menu */}
-
-                    <div className="mobile-more-group">
-                      <div className="mobile-more-label">公会工具</div>
-
-                      <button
-                        type="button"
-                        className={`mobile-more-item ${
-                          screen === "wheel" ? "active" : ""
-                        }`}
-                        onClick={() => {
-                          setScreen("wheel");
-                          setMobileDetailOpen(false);
-                          setMobileMenuOpen(false);
-                        }}
-                      >
-                        <Dices size={20} />
-                        <span>随机轮盘</span>
-                        <ChevronRight size={16} />
-                      </button>
-                    </div>
-
                     {(can("accounts.view") || can("permissions.view")) && (
                       <div className="mobile-more-group">
                         <div className="mobile-more-label">管理功能</div>
@@ -321,6 +346,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
               {
                 room: "ZvZ 作战室",
                 library: "装备库",
+                knowledge: "ZvZ 知识库",
                 wheel: "随机轮盘",
                 accounts: "账号管理",
                 permissions: "权限管理",
@@ -453,7 +479,8 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
             mobileMenuOpen ||
             screen === "accounts" ||
             screen === "permissions" ||
-            screen === "wheel"
+            screen === "wheel" ||
+            screen === "knowledge"
               ? "mobile-app-tab active"
               : "mobile-app-tab"
           }

@@ -3981,3 +3981,19 @@ footer {
         gap: 8px;
     }
 }
+
+/* Knowledge Search */
+
+.knowledge-search input {
+    margin: 0;
+    padding: 12px 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+}
+
+.knowledge-search input:focus,
+.knowledge-search input:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
