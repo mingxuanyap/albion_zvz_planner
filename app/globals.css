@@ -2515,9 +2515,25 @@ footer {
         font-size: 12px;
     }
 
+    .mobile-more-name-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
     .mobile-more-role {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 7px;
+        border: 1px solid rgba(215, 183, 115, 0.25);
+        border-radius: 4px;
+        background: rgba(215, 183, 115, 0.08);
         color: var(--gold);
-        font-size: 12px;
+        font-size: 10px;
+        font-weight: 500;
+        line-height: 1.5;
+        white-space: nowrap;
     }
 
     /* Management Group */
